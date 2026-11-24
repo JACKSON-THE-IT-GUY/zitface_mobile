@@ -18,7 +18,7 @@ class CreatePostScreen extends StatefulWidget {
 class _CreatePostScreenState extends State<CreatePostScreen> {
   final TextEditingController _postController = TextEditingController();
   final ImagePicker _imagePicker = ImagePicker();
-  String _selectedAudience = 'Friends';
+  String _selectedAudience = 'Public';
   Uint8List? _imageBytes;
   String? _imageContentType;
   bool _isPickingImage = false;

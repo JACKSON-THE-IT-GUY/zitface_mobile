@@ -23,12 +23,12 @@ void main() {
         });
 
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
-    await tester.tap(find.text('Create story'));
+    await tester.tap(find.text('Your story'));
     await tester.pumpAndSettle();
 
     expect(pickerCall?.method, 'pickImage');
     expect(pickerCall?.arguments['source'], 1);
-    expect(find.text('Create story'), findsOneWidget);
+    expect(find.text('Your story'), findsOneWidget);
   });
 
   testWidgets('adds a selected music track to the story', (tester) async {

@@ -2,18 +2,18 @@ import 'package:flutter/material.dart';
 
 class AppColors {
   static const Color accent = Color(0xFFC62828);
-  static const Color pageBackground = Color(0xFFF5F1F1);
-  static const Color darkPageBackground = Color(0xFF171313);
+  static const Color pageBackground = Color(0xFFF3F5F7);
+  static const Color darkPageBackground = Color(0xFF14181C);
   static const Color surface = Colors.white;
-  static const Color darkSurface = Color(0xFF241D1D);
-  static const Color secondarySurface = Color(0xFFF9F3F3);
-  static const Color darkSecondarySurface = Color(0xFF302626);
-  static const Color textPrimary = Color(0xFF111111);
-  static const Color darkTextPrimary = Color(0xFFF5EEEE);
-  static const Color textSecondary = Color(0xFF4B4B4B);
-  static const Color darkTextSecondary = Color(0xFFD0C3C3);
-  static const Color border = Color(0xFFE9D9D9);
-  static const Color darkBorder = Color(0xFF514141);
+  static const Color darkSurface = Color(0xFF1E2429);
+  static const Color secondarySurface = Color(0xFFEBEFF2);
+  static const Color darkSecondarySurface = Color(0xFF282F35);
+  static const Color textPrimary = Color(0xFF182027);
+  static const Color darkTextPrimary = Color(0xFFF0F3F5);
+  static const Color textSecondary = Color(0xFF59656E);
+  static const Color darkTextSecondary = Color(0xFFB3BEC6);
+  static const Color border = Color(0xFFDCE2E6);
+  static const Color darkBorder = Color(0xFF3B454D);
   static const Color onAccent = Colors.white;
 }
 
@@ -42,6 +42,8 @@ class AppTheme {
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.darkSurface,
       foregroundColor: AppColors.darkTextPrimary,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
     ),
     inputDecorationTheme: const InputDecorationTheme(
       hintStyle: TextStyle(color: AppColors.darkTextSecondary),
@@ -69,6 +71,8 @@ class AppTheme {
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.surface,
       foregroundColor: AppColors.textPrimary,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
     ),
     inputDecorationTheme: const InputDecorationTheme(
       hintStyle: TextStyle(color: AppColors.textSecondary),

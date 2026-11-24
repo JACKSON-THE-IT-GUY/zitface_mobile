@@ -856,6 +856,67 @@ class ZitfaceBackend {
     return rows.map((row) => row['recipient_id'] as String).toSet();
   }
 
+  static Future<List<Map<String, dynamic>>> loadReceivedFriendRequests() async {
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) {
+      throw StateError('Sign in before loading friend requests.');
+    }
+    final requests = await client
+        .from('friend_requests')
+        .select('id, sender_id, created_at')
+        .eq('recipient_id', userId)
+        .eq('status', 'pending')
+        .order('created_at', ascending: false);
+    if (requests.isEmpty) return [];
+
+    final senderIds = requests
+        .map((request) => request['sender_id'] as String)
+        .toSet()
+        .toList();
+    final profiles = await client
+        .from('profiles')
+        .select('id, display_name, school, avatar_url, updated_at')
+        .inFilter('id', senderIds);
+    final profilesById = {
+      for (final profile in profiles) profile['id'] as String: profile,
+    };
+
+    return Future.wait(
+      requests.map((request) async {
+        final senderId = request['sender_id'] as String;
+        final profile = profilesById[senderId];
+        return <String, dynamic>{
+          'id': request['id'] as String,
+          'sender_id': senderId,
+          'name': profile?['display_name'] as String? ?? 'ZitFace member',
+          'school': profile?['school'] as String? ?? '',
+          'avatar_url': profile == null ? '' : await avatarUrlFor(profile),
+        };
+      }),
+    );
+  }
+
+  static Future<void> respondToFriendRequest({
+    required String requestId,
+    required bool accept,
+  }) async {
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) {
+      throw StateError('Sign in before responding to friend requests.');
+    }
+    final request = await client
+        .from('friend_requests')
+        .update({'status': accept ? 'accepted' : 'declined'})
+        .eq('id', requestId)
+        .eq('recipient_id', userId)
+        .eq('status', 'pending')
+        .select('id')
+        .maybeSingle();
+    if (request == null) {
+      throw StateError('This friend request is no longer available.');
+    }
+  }
+
   static Future<void> sendFriendRequest(String recipientId) async {
     final userId = client.auth.currentUser?.id;
     if (userId == null) {
@@ -973,7 +1034,7 @@ class ZitfaceBackend {
         .from('messages')
         .stream(primaryKey: ['id'])
         .eq('conversation_id', conversationId)
-        .order('created_at');
+        .order('created_at', ascending: true);
   }
 
   static Future<void> sendMessage({

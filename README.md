@@ -42,6 +42,9 @@ profiles, membership review, social features, messaging, cohorts, and listings.
    Then apply
    [`supabase/migrations/20261112000000_profile_details.sql`](supabase/migrations/20261112000000_profile_details.sql)
    to add editable program, study year, interests, and website fields.
+   For an open authenticated MVP, finally apply
+   [`supabase/migrations/20261114000000_open_authenticated_mvp.sql`](supabase/migrations/20261114000000_open_authenticated_mvp.sql)
+   to allow signed-in accounts to use social features without CBU approval.
    It creates profiles, friend requests, follows, posts and media metadata,
    comments, reactions, stories and views, conversations and messages,
    notifications, academic cohorts, and linked groups. It also sets up the
@@ -112,10 +115,13 @@ and cohorts are not automatically imported into Supabase.
 
 ### CBU membership checks
 
-Student IDs matching the configured format are automatically approved. The
+Student IDs matching the configured format were previously auto-approved. The
 eight-digit check, including a year prefix from `19` through `27`, validates
 format only; it does not verify enrollment with CBU. Staff applications remain
-pending until an administrator reviews them. To list pending staff applications:
+pending until an administrator reviews them. The MVP migration
+`20261114000000_open_authenticated_mvp.sql` now lets any signed-in account use
+social features without completing this membership workflow. Identity records
+remain private and are not exposed to clients. To list pending staff applications:
 
 ```sql
 select user_id, member_type, member_number, submitted_at

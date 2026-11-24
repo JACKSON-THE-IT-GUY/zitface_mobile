@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zitface_mobile/screens/home_screen.dart';
+import 'package:zitface_mobile/widget/zoomable_post_photo.dart';
 
 void main() {
   const imagePickerChannel = MethodChannel('plugins.flutter.io/image_picker');
@@ -77,6 +80,37 @@ void main() {
     await tester.tap(find.byTooltip('Laugh'));
     await tester.pumpAndSettle();
     expect(find.text('Laugh'), findsOneWidget);
+  });
+
+  testWidgets('tapping a post photo opens a pinch zoom viewer', (tester) async {
+    final imageBytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC',
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 320,
+              height: 240,
+              child: ZoomablePostPhoto(
+                image: MemoryImage(imageBytes),
+                surfaceColor: Colors.white,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(Image).first);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+    await tester.tap(find.byTooltip('Close photo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(InteractiveViewer), findsNothing);
   });
 
   testWidgets('Comment action opens composer and adds a comment', (

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
-import '../widget/glass_card.dart';
 import '../widget/glass_scaffold.dart';
 import '../widget/profile_avatar.dart';
 import '../services/profile_identity.dart';
@@ -219,9 +218,27 @@ class _MainShellScreenState extends State<MainShellScreen> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.only(left: 14, right: 14, bottom: 14),
-      child: GlassCard(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
+      padding: const EdgeInsets.only(left: 12, right: 12, bottom: 10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.45),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(
+                alpha: Theme.of(context).brightness == Brightness.dark
+                    ? 0.18
+                    : 0.06,
+              ),
+              blurRadius: 12,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: List.generate(navItems.length, (index) {
@@ -241,15 +258,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
                   ),
                   decoration: BoxDecoration(
                     color: isActive
-                        ? AppColors.accent.withValues(alpha: 0.20)
+                        ? AppColors.accent.withValues(alpha: 0.12)
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: isActive
-                          ? AppColors.accent.withValues(alpha: 0.4)
-                          : Colors.transparent,
-                      width: 1,
-                    ),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -265,7 +276,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                                   : Theme.of(
                                       context,
                                     ).colorScheme.onSurfaceVariant,
-                              size: 19,
+                              size: 20,
                             ),
                       const SizedBox(height: 2),
                       Text(
@@ -276,7 +287,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                           color: isActive
                               ? Theme.of(context).colorScheme.onSurface
                               : Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 8,
+                          fontSize: 9,
                           fontWeight: isActive
                               ? FontWeight.w600
                               : FontWeight.w400,

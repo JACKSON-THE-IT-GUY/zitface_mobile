@@ -44,10 +44,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           ZitfaceBackend.watchMessages(widget.conversationId!).listen(
             (rows) {
               if (!mounted) return;
+              final orderedRows = List<Map<String, dynamic>>.from(rows)
+                ..sort((first, second) {
+                  final firstTime = DateTime.parse(
+                    first['created_at'] as String,
+                  );
+                  final secondTime = DateTime.parse(
+                    second['created_at'] as String,
+                  );
+                  final timeOrder = firstTime.compareTo(secondTime);
+                  if (timeOrder != 0) return timeOrder;
+                  return (first['id'] as String).compareTo(
+                    second['id'] as String,
+                  );
+                });
               setState(() {
                 _messages
                   ..clear()
-                  ..addAll(rows.map(_messageFromRemote));
+                  ..addAll(orderedRows.map(_messageFromRemote));
               });
               _scrollToBottom();
             },

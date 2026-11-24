@@ -11,6 +11,7 @@ import '../services/zitface_backend.dart';
 import '../widget/glass_card.dart';
 import '../widget/unavailable_feature.dart';
 import '../widget/profile_avatar.dart';
+import '../widget/zoomable_post_photo.dart';
 import '../services/profile_identity.dart';
 import 'menu_screen.dart';
 import 'create_post_screen.dart';
@@ -619,289 +620,306 @@ class _HomeScreenState extends State<HomeScreen> {
           body: SafeArea(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 0,
-                    vertical: 14,
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 820),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _CircleIconButton(
-                            icon: Icons.menu,
-                            tooltip: 'Open menu',
-                            onTap: () => _openMenu(context),
+                          Row(
+                            children: [
+                              _CircleIconButton(
+                                icon: Icons.menu,
+                                tooltip: 'Open menu',
+                                onTap: () => _openMenu(context),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'ZITFACE',
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'ZITFACE',
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onSurface,
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1.0,
-                            ),
+                          Row(
+                            children: [
+                              _CircleIconButton(
+                                icon: Icons.search,
+                                onTap: () => showUnavailableFeature(
+                                  context,
+                                  'Global search',
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Tooltip(
+                                message: 'Profile',
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(24),
+                                  onTap: widget.onProfileTap,
+                                  child: _myAvatar(radius: 21),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
-                      Row(
-                        children: [
-                          _CircleIconButton(
-                            icon: Icons.search,
-                            onTap: () => showUnavailableFeature(
-                              context,
-                              'Global search',
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Tooltip(
-                            message: 'Profile',
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(24),
-                              onTap: widget.onProfileTap,
-                              child: _myAvatar(radius: 21),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                    ),
                   ),
                 ),
                 Expanded(
-                  child: ListView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        color: Colors.transparent,
-                        child: Row(
-                          children: [
-                            _myAvatar(radius: 21),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: softSurface,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: GestureDetector(
-                                  onTap: () => _openCreatePost(context),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          "What's on your mind?",
-                                          style: TextStyle(
-                                            color: mutedText,
-                                            fontSize: 13,
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 820),
+                      child: ListView(
+                        physics: const BouncingScrollPhysics(),
+                        padding: EdgeInsets.zero,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            color: Colors.transparent,
+                            child: Row(
+                              children: [
+                                _myAvatar(radius: 21),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: softSurface,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: GestureDetector(
+                                      onTap: () => _openCreatePost(context),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              "What's on your mind?",
+                                              style: TextStyle(
+                                                color: mutedText,
+                                                fontSize: 13,
+                                              ),
+                                            ),
                                           ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Icon(
-                                        Icons.image_outlined,
-                                        color: mutedText,
-                                        size: 22,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (ZitfaceBackend.isConfigured && _isLoadingCloudFeed)
-                        const LinearProgressIndicator(),
-                      if (ZitfaceBackend.isConfigured &&
-                          _cloudFeedError != null)
-                        ListTile(
-                          title: Text(_cloudFeedError!),
-                          trailing: IconButton(
-                            tooltip: 'Retry loading posts',
-                            onPressed: _loadCloudFeed,
-                            icon: const Icon(Icons.refresh),
-                          ),
-                        ),
-                      if (ZitfaceBackend.isConfigured &&
-                          !_isLoadingCloudFeed &&
-                          _cloudFeedError == null &&
-                          _createdPosts.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 24),
-                          child: Center(child: Text('No posts yet.')),
-                        ),
-                      if (ZitfaceBackend.isConfigured && _isLoadingCloudStories)
-                        const LinearProgressIndicator(),
-                      if (ZitfaceBackend.isConfigured &&
-                          _cloudStoryError != null)
-                        ListTile(
-                          title: Text(_cloudStoryError!),
-                          trailing: IconButton(
-                            tooltip: 'Retry loading stories',
-                            onPressed: _loadCloudStories,
-                            icon: const Icon(Icons.refresh),
-                          ),
-                        ),
-                      SizedBox(
-                        height: 166,
-                        child: ListView(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          children: [
-                            _buildCreateStoryCard(),
-                            if (ZitfaceBackend.isConfigured)
-                              ..._cloudStories.map(_buildCloudStoryCard)
-                            else ...[
-                              _buildStoryCard('Jennifer'),
-                              _buildStoryCard('Benjamin'),
-                              _buildStoryCard('Edison'),
-                            ],
-                          ],
-                        ),
-                      ),
-                      if (!ZitfaceBackend.isConfigured)
-                        const SizedBox(height: 16),
-                      for (final post in _createdPosts) ...[
-                        _buildCreatedPost(
-                          post,
-                          bodyText: bodyText,
-                          mutedText: mutedText,
-                          surfaceColor: surfaceColor,
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      if (!ZitfaceBackend.isConfigured)
-                        Container(
-                          color: Colors.transparent,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Row(
-                                  children: [
-                                    CircleAvatar(
-                                      radius: 18,
-                                      backgroundColor: Theme.of(context)
-                                          .colorScheme
-                                          .surfaceContainerHighest
-                                          .withValues(alpha: 0.1),
-                                      child: Icon(
-                                        Icons.person,
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurface,
-                                        size: 16,
+                                          const SizedBox(width: 12),
+                                          Icon(
+                                            Icons.image_outlined,
+                                            color: mutedText,
+                                            size: 22,
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                    const SizedBox(width: 12),
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          if (ZitfaceBackend.isConfigured &&
+                              _isLoadingCloudFeed)
+                            const LinearProgressIndicator(),
+                          if (ZitfaceBackend.isConfigured &&
+                              _cloudFeedError != null)
+                            ListTile(
+                              title: Text(_cloudFeedError!),
+                              trailing: IconButton(
+                                tooltip: 'Retry loading posts',
+                                onPressed: _loadCloudFeed,
+                                icon: const Icon(Icons.refresh),
+                              ),
+                            ),
+                          if (ZitfaceBackend.isConfigured &&
+                              !_isLoadingCloudFeed &&
+                              _cloudFeedError == null &&
+                              _createdPosts.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 24),
+                              child: Center(child: Text('No posts yet.')),
+                            ),
+                          if (ZitfaceBackend.isConfigured &&
+                              _isLoadingCloudStories)
+                            const LinearProgressIndicator(),
+                          if (ZitfaceBackend.isConfigured &&
+                              _cloudStoryError != null)
+                            ListTile(
+                              title: Text(_cloudStoryError!),
+                              trailing: IconButton(
+                                tooltip: 'Retry loading stories',
+                                onPressed: _loadCloudStories,
+                                icon: const Icon(Icons.refresh),
+                              ),
+                            ),
+                          SizedBox(
+                            height: 102,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              children: [
+                                _buildCreateStoryCard(),
+                                if (ZitfaceBackend.isConfigured)
+                                  ..._cloudStories.map(_buildCloudStoryCard)
+                                else ...[
+                                  _buildStoryCard('Jennifer'),
+                                  _buildStoryCard('Benjamin'),
+                                  _buildStoryCard('Edison'),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (!ZitfaceBackend.isConfigured)
+                            const SizedBox(height: 16),
+                          for (final post in _createdPosts) ...[
+                            _buildCreatedPost(
+                              post,
+                              bodyText: bodyText,
+                              mutedText: mutedText,
+                              surfaceColor: surfaceColor,
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+                          if (!ZitfaceBackend.isConfigured)
+                            Container(
+                              color: Colors.transparent,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Row(
                                       children: [
-                                        Text(
-                                          'Cristofar',
-                                          style: TextStyle(
-                                            color: bodyText,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 14,
+                                        CircleAvatar(
+                                          radius: 18,
+                                          backgroundColor: Theme.of(context)
+                                              .colorScheme
+                                              .surfaceContainerHighest
+                                              .withValues(alpha: 0.1),
+                                          child: Icon(
+                                            Icons.person,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
+                                            size: 16,
                                           ),
                                         ),
-                                        Text(
-                                          '20 minutes ago',
-                                          style: TextStyle(
-                                            color: mutedText,
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                          ),
+                                        const SizedBox(width: 12),
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Cristofar',
+                                              style: TextStyle(
+                                                color: bodyText,
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            Text(
+                                              '20 minutes ago',
+                                              style: TextStyle(
+                                                color: mutedText,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        const Spacer(),
+                                        Icon(
+                                          Icons.more_horiz,
+                                          color: mutedText,
                                         ),
                                       ],
                                     ),
-                                    const Spacer(),
-                                    Icon(Icons.more_horiz, color: mutedText),
-                                  ],
-                                ),
-                              ),
-                              Container(
-                                height: 220,
-                                width: double.infinity,
-                                margin: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(12),
-                                  color: surfaceColor,
-                                ),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.image_outlined,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                    size: 36,
                                   ),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  12,
-                                  16,
-                                  4,
-                                ),
-                                child: Text(
-                                  'Liked by marina and 15,360 others',
-                                  style: TextStyle(
-                                    color: mutedText,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w600,
+                                  Container(
+                                    height: 220,
+                                    width: double.infinity,
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(12),
+                                      color: surfaceColor,
+                                    ),
+                                    child: Center(
+                                      child: Icon(
+                                        Icons.image_outlined,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                        size: 36,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      12,
+                                      16,
+                                      4,
+                                    ),
+                                    child: Text(
+                                      'Liked by marina and 15,360 others',
+                                      style: TextStyle(
+                                        color: mutedText,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      12,
+                                      8,
+                                      12,
+                                      0,
+                                    ),
+                                    child: _buildPostSummary(
+                                      _sampleReactionCounts,
+                                      _sampleCommentCount,
+                                    ),
+                                  ),
+                                  _buildPostActions(
+                                    selected: _sampleReaction,
+                                    onLike: () => _setSampleReaction(
+                                      _sampleReaction == 'Like' ? null : 'Like',
+                                    ),
+                                    onChooseReaction: () => _chooseReaction(
+                                      selected: _sampleReaction,
+                                      onSelected: _setSampleReaction,
+                                    ),
+                                    onComment: () => _openComments(
+                                      _sampleComments,
+                                      isSamplePost: true,
+                                    ),
+                                    onShare: () => _sharePost(
+                                      'Check out this post on ZitFace!',
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  12,
-                                  8,
-                                  12,
-                                  0,
-                                ),
-                                child: _buildPostSummary(
-                                  _sampleReactionCounts,
-                                  _sampleCommentCount,
-                                ),
-                              ),
-                              _buildPostActions(
-                                selected: _sampleReaction,
-                                onLike: () => _setSampleReaction(
-                                  _sampleReaction == 'Like' ? null : 'Like',
-                                ),
-                                onChooseReaction: () => _chooseReaction(
-                                  selected: _sampleReaction,
-                                  onSelected: _setSampleReaction,
-                                ),
-                                onComment: () => _openComments(
-                                  _sampleComments,
-                                  isSamplePost: true,
-                                ),
-                                onShare: () => _sharePost(
-                                  'Check out this post on ZitFace!',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      if (!ZitfaceBackend.isConfigured)
-                        const SizedBox(height: 24),
-                    ],
+                            ),
+                          if (!ZitfaceBackend.isConfigured)
+                            const SizedBox(height: 24),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -915,124 +933,101 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildCreateStoryCard() {
     return GestureDetector(
       onTap: ZitfaceBackend.isConfigured ? _publishStory : _pickStoryImage,
-      child: Container(
-        width: 85,
-        margin: const EdgeInsets.only(right: 10),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (_storyImageBytes != null)
-                Image.memory(
-                  _storyImageBytes!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              else
-                const GlassCard(
-                  padding: EdgeInsets.zero,
-                  child: SizedBox.expand(),
+      child: SizedBox(
+        width: 80,
+        child: Column(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                _storyRing(
+                  child: _storyImageBytes == null
+                      ? _myAvatar(radius: 31)
+                      : ClipOval(
+                          child: Image.memory(
+                            _storyImageBytes!,
+                            width: 62,
+                            height: 62,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                  hasStory: false,
                 ),
-              if (_storyImageBytes != null)
-                Container(color: Colors.black.withValues(alpha: 0.3)),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircleAvatar(
-                    radius: 16,
-                    backgroundColor: _homeActionColor,
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: 23,
+                    height: 23,
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.surface,
+                        width: 2,
+                      ),
+                    ),
                     child: Icon(
                       _storyImageBytes == null
                           ? Icons.add
                           : Icons.edit_outlined,
                       color: Colors.white,
-                      size: 18,
+                      size: 15,
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _isPublishingStory
-                        ? 'Publishing...'
-                        : _storyImageBytes == null
-                        ? 'Create story'
-                        : 'Change photo',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      shadows: [Shadow(color: Colors.black54, blurRadius: 4)],
+                ),
+                if (!ZitfaceBackend.isConfigured)
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: IconButton(
+                      tooltip: _storyTrack == null
+                          ? 'Add story music'
+                          : 'Change story music',
+                      onPressed: _chooseStoryMusic,
+                      style: IconButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.surface,
+                        foregroundColor: AppColors.accent,
+                        minimumSize: const Size(26, 26),
+                        padding: const EdgeInsets.all(4),
+                      ),
+                      icon: const Icon(Icons.music_note, size: 15),
                     ),
-                    textAlign: TextAlign.center,
                   ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_storyTrack != null) ...[
+                  Icon(
+                    Icons.music_note,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 12,
+                  ),
+                  const SizedBox(width: 2),
                 ],
-              ),
-              if (_storyTrack != null)
-                Positioned(
-                  left: 4,
-                  right: 4,
-                  bottom: 4,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.7),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.music_note,
-                          color: Colors.white,
-                          size: 12,
-                        ),
-                        const SizedBox(width: 2),
-                        Expanded(
-                          child: Text(
-                            _storyTrack!.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 9,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
+                Flexible(
+                  child: Text(
+                    _isPublishingStory
+                        ? 'Publishing'
+                        : _storyTrack?.title ??
+                              (_storyImageBytes == null
+                                  ? 'Your story'
+                                  : 'Add to story'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
-              if (!ZitfaceBackend.isConfigured)
-                Positioned(
-                  top: 4,
-                  right: 4,
-                  child: IconButton(
-                    tooltip: _storyTrack == null
-                        ? 'Add story music'
-                        : 'Change story music',
-                    onPressed: _chooseStoryMusic,
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.accent,
-                      minimumSize: const Size(30, 30),
-                      padding: const EdgeInsets.all(4),
-                    ),
-                    icon: const Icon(Icons.music_note, size: 18),
-                  ),
-                ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -1111,38 +1106,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           if (post.imageBytes != null)
-            Image.memory(
-              post.imageBytes!,
-              width: double.infinity,
-              fit: BoxFit.fitWidth,
-              errorBuilder: (context, error, stackTrace) => Container(
-                height: 220,
-                color: surfaceColor,
-                child: Center(
-                  child: Icon(
-                    Icons.broken_image_outlined,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    size: 36,
-                  ),
-                ),
-              ),
+            _buildPostPhoto(
+              MemoryImage(post.imageBytes!),
+              surfaceColor: surfaceColor,
             ),
           if (post.imageUrl != null)
-            Image.network(
-              post.imageUrl!,
-              width: double.infinity,
-              fit: BoxFit.fitWidth,
-              errorBuilder: (context, error, stackTrace) => Container(
-                height: 220,
-                color: surfaceColor,
-                child: Center(
-                  child: Icon(
-                    Icons.broken_image_outlined,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    size: 36,
-                  ),
-                ),
-              ),
+            _buildPostPhoto(
+              NetworkImage(post.imageUrl!),
+              surfaceColor: surfaceColor,
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -1166,6 +1137,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildPostPhoto(ImageProvider image, {required Color surfaceColor}) {
+    return ZoomablePostPhoto(image: image, surfaceColor: surfaceColor);
   }
 
   String _relativeTime(DateTime createdAt) {
@@ -1309,26 +1284,52 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildStoryCard(String name) {
-    return Container(
-      width: 112,
-      margin: const EdgeInsets.only(right: 10),
-      child: GlassCard(
-        padding: const EdgeInsets.all(8),
-        child: Stack(
+    return SizedBox(
+      width: 80,
+      child: Column(
+        children: [
+          _storyRing(
+            child: ProfileAvatar(name: name, radius: 31),
+            hasStory: true,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCloudStoryCard(Map<String, dynamic> story) {
+    return GestureDetector(
+      onTap: () => _openCloudStory(story),
+      child: SizedBox(
+        width: 80,
+        child: Column(
           children: [
-            Positioned(
-              bottom: 4,
-              left: 0,
-              right: 0,
-              child: Text(
-                name,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
+            _storyRing(
+              child: ProfileAvatar(
+                name: story['author_name'] as String,
+                avatarUrl: story['author_avatar_url'] as String? ?? '',
+                radius: 31,
+              ),
+              hasStory: true,
+            ),
+            const SizedBox(height: 5),
+            Text(
+              story['author_name'] as String,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
+                fontSize: 11,
               ),
             ),
           ],
@@ -1337,79 +1338,33 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildCloudStoryCard(Map<String, dynamic> story) {
-    return GestureDetector(
-      onTap: () => _openCloudStory(story),
+  Widget _storyRing({required Widget child, required bool hasStory}) {
+    final surface = Theme.of(context).colorScheme.surface;
+    return Container(
+      width: 74,
+      height: 74,
+      padding: EdgeInsets.all(hasStory ? 3 : 1),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: hasStory
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFF9A825),
+                  Color(0xFFC62828),
+                  Color(0xFF9C27B0),
+                ],
+              )
+            : null,
+        border: hasStory
+            ? null
+            : Border.all(color: Theme.of(context).colorScheme.outline),
+      ),
       child: Container(
-        width: 112,
-        margin: const EdgeInsets.only(right: 10),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.accent, width: 2),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              if (story['media_type'] == 'video')
-                Container(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  child: const Center(
-                    child: Icon(Icons.play_circle_outline, size: 34),
-                  ),
-                )
-              else
-                Image.network(
-                  story['image_url'] as String,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
-                    child: Icon(
-                      Icons.broken_image_outlined,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              Positioned(
-                left: 4,
-                top: 4,
-                child: ProfileAvatar(
-                  name: story['author_name'] as String,
-                  avatarUrl: story['author_avatar_url'] as String? ?? '',
-                  radius: 14,
-                ),
-              ),
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(5, 14, 5, 5),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Colors.black87],
-                    ),
-                  ),
-                  child: Text(
-                    story['author_name'] as String,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(color: surface, shape: BoxShape.circle),
+        child: ClipOval(child: child),
       ),
     );
   }

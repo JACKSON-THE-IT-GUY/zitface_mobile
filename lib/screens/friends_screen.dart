@@ -94,6 +94,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
       ? []
       : [..._demoStudents];
   final Set<String> _sentRequests = {};
+  List<Map<String, dynamic>> _receivedRequests = [];
+  final Set<String> _respondingRequestIds = {};
   bool _isLoadingRequests = true;
 
   @override
@@ -112,6 +114,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
       if (_cloudMode) {
         final profiles = await ZitfaceBackend.loadDiscoverableProfiles();
         final requestIds = await ZitfaceBackend.loadSentFriendRequests();
+        final receivedRequests =
+            await ZitfaceBackend.loadReceivedFriendRequests();
         if (!mounted) return;
         setState(() {
           _students = profiles
@@ -130,6 +134,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
           _sentRequests
             ..clear()
             ..addAll(requestIds);
+          _receivedRequests = receivedRequests;
           _isLoadingRequests = false;
         });
         return;
@@ -187,6 +192,37 @@ class _FriendsScreenState extends State<FriendsScreen> {
         ..clear()
         ..addAll(updatedRequests);
     });
+  }
+
+  Future<void> _respondToRequest(
+    Map<String, dynamic> request, {
+    required bool accept,
+  }) async {
+    final requestId = request['id'] as String;
+    if (_respondingRequestIds.contains(requestId)) return;
+    setState(() => _respondingRequestIds.add(requestId));
+    try {
+      await ZitfaceBackend.respondToFriendRequest(
+        requestId: requestId,
+        accept: accept,
+      );
+      if (!mounted) return;
+      setState(() {
+        _receivedRequests.removeWhere((item) => item['id'] == requestId);
+        _respondingRequestIds.remove(requestId);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            accept ? 'Friend request accepted.' : 'Friend request declined.',
+          ),
+        ),
+      );
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() => _respondingRequestIds.remove(requestId));
+      _showStorageError(error);
+    }
   }
 
   void _showStorageError(Exception error) {
@@ -329,6 +365,54 @@ class _FriendsScreenState extends State<FriendsScreen> {
                 ],
               ),
             ),
+            if (!_isLoadingRequests && _receivedRequests.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 8),
+                  childrenPadding: const EdgeInsets.only(bottom: 8),
+                  title: Text('Friend requests (${_receivedRequests.length})'),
+                  children: [
+                    for (final request in _receivedRequests)
+                      ListTile(
+                        leading: ProfileAvatar(
+                          radius: 21,
+                          name: request['name'] as String,
+                          avatarUrl: request['avatar_url'] as String,
+                        ),
+                        title: Text(request['name'] as String),
+                        subtitle: Text(request['school'] as String),
+                        trailing: Wrap(
+                          spacing: 2,
+                          children: [
+                            IconButton(
+                              tooltip: 'Decline friend request',
+                              onPressed:
+                                  _respondingRequestIds.contains(request['id'])
+                                  ? null
+                                  : () => _respondToRequest(
+                                      request,
+                                      accept: false,
+                                    ),
+                              icon: const Icon(Icons.close),
+                            ),
+                            IconButton.filled(
+                              tooltip: 'Accept friend request',
+                              onPressed:
+                                  _respondingRequestIds.contains(request['id'])
+                                  ? null
+                                  : () => _respondToRequest(
+                                      request,
+                                      accept: true,
+                                    ),
+                              icon: const Icon(Icons.check),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             Expanded(
               child: _isLoadingRequests
                   ? Center(
