@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zitface_mobile/widget/glass_card.dart';
 import '../services/zitface_backend.dart';
@@ -368,186 +369,194 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: GlassCard(
-                  padding: const EdgeInsets.all(20),
+                  padding: EdgeInsets.zero,
                   borderRadius: 24,
                   child: Column(
                     children: [
-                      _buildAvatar(),
-                      const SizedBox(height: 14),
-
-                      Text(
-                        _hasProfile ? _name : 'Your profile',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurface,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      if (_hasProfile) ...[
-                        if (visibleHandle.isNotEmpty || _school.isNotEmpty)
-                          Text(
-                            [
-                              if (visibleHandle.isNotEmpty) visibleHandle,
-                              if (_school.isNotEmpty) _school,
-                            ].join(' • '),
-                            style: TextStyle(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.onSurfaceVariant,
-                              fontSize: 12,
-                            ),
-                          ),
-                        if (_program.isNotEmpty || _yearOfStudy.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              if (_program.isNotEmpty)
-                                _profileDetailChip(
-                                  Icons.menu_book_outlined,
-                                  _program,
-                                ),
-                              if (_yearOfStudy.isNotEmpty)
-                                _profileDetailChip(
-                                  Icons.calendar_today_outlined,
-                                  _yearOfStudy,
-                                ),
-                            ],
-                          ),
-                        ],
-                        const SizedBox(height: 14),
-                        Text(
-                          _bio.isNotEmpty ? _bio : 'Add a short bio about you.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurface.withValues(alpha: 0.7),
-                            fontSize: 13,
-                            height: 1.4,
-                          ),
-                        ),
-                        if (_interests.isNotEmpty || _website.isNotEmpty) ...[
-                          const SizedBox(height: 16),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              'ABOUT',
+                      _buildBanner(),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 55, 20, 20),
+                        child: Column(
+                          children: [
+                            Text(
+                              _hasProfile ? _name : 'Your profile',
                               style: TextStyle(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontSize: 20,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
-                          if (_interests.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Icon(
-                                    Icons.interests_outlined,
-                                    size: 17,
+                            const SizedBox(height: 2),
+                            if (_hasProfile) ...[
+                              if (visibleHandle.isNotEmpty ||
+                                  _school.isNotEmpty)
+                                Text(
+                                  [
+                                    if (visibleHandle.isNotEmpty) visibleHandle,
+                                    if (_school.isNotEmpty) _school,
+                                  ].join(' • '),
+                                  style: TextStyle(
                                     color: Theme.of(
                                       context,
                                     ).colorScheme.onSurfaceVariant,
+                                    fontSize: 12,
                                   ),
-                                  const SizedBox(width: 8),
-                                  Expanded(child: Text(_interests)),
-                                ],
+                                ),
+                              if (_program.isNotEmpty ||
+                                  _yearOfStudy.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  alignment: WrapAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    if (_program.isNotEmpty)
+                                      _profileDetailChip(
+                                        Icons.menu_book_outlined,
+                                        _program,
+                                      ),
+                                    if (_yearOfStudy.isNotEmpty)
+                                      _profileDetailChip(
+                                        Icons.calendar_today_outlined,
+                                        _yearOfStudy,
+                                      ),
+                                  ],
+                                ),
+                              ],
+                              const SizedBox(height: 14),
+                              Text(
+                                _bio.isNotEmpty
+                                    ? _bio
+                                    : 'Add a short bio about you.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.onSurface
+                                      .withValues(alpha: 0.7),
+                                  fontSize: 13,
+                                  height: 1.4,
+                                ),
                               ),
-                            ),
-                          if (_website.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.link,
-                                    size: 17,
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      _website,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: AppColors.accent,
-                                        decoration: TextDecoration.underline,
+                              if (visibleHandle.isNotEmpty ||
+                                  _school.isNotEmpty ||
+                                  _interests.isNotEmpty ||
+                                  _website.isNotEmpty) ...[
+                                const SizedBox(height: 16),
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.accent.withValues(
+                                      alpha: 0.06,
+                                    ),
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: AppColors.accent.withValues(
+                                        alpha: 0.14,
                                       ),
                                     ),
                                   ),
-                                ],
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'ABOUT',
+                                        style: TextStyle(
+                                          color: AppColors.accent,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 1.4,
+                                        ),
+                                      ),
+                                      if (visibleHandle.isNotEmpty)
+                                        _infoRow(
+                                          Icons.alternate_email,
+                                          'Username',
+                                          visibleHandle,
+                                        ),
+                                      if (_school.isNotEmpty)
+                                        _infoRow(
+                                          Icons.school_outlined,
+                                          'School',
+                                          _school,
+                                        ),
+                                      if (_interests.isNotEmpty)
+                                        _infoRow(
+                                          Icons.interests_outlined,
+                                          'Interests',
+                                          _interests,
+                                        ),
+                                      if (_website.isNotEmpty)
+                                        _infoRow(
+                                          Icons.link,
+                                          'Website',
+                                          _website,
+                                          isLink: true,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ] else ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                'Add your name, campus details, bio, and a photo.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                  fontSize: 13,
+                                ),
                               ),
-                            ),
-                        ],
-                      ] else ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          'Add your name, campus details, bio, and a photo.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onSurfaceVariant,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ],
+                            ],
 
-                      const SizedBox(height: 20),
+                            const SizedBox(height: 20),
 
-                      // Profile Action Row
-                      Row(
-                        children: [
-                          Expanded(
-                            child: GestureDetector(
-                              onTap: _isLoading
-                                  ? null
-                                  : () => _openEditProfile(context),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.accent,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    _hasProfile
-                                        ? 'Edit Profile'
-                                        : 'Create Profile',
-                                    style: TextStyle(
-                                      color: AppColors.onAccent,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
+                            // Profile Action Row
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: GestureDetector(
+                                    onTap: _isLoading
+                                        ? null
+                                        : () => _openEditProfile(context),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.accent,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          _hasProfile
+                                              ? 'Edit Profile'
+                                              : 'Create Profile',
+                                          style: TextStyle(
+                                            color: AppColors.onAccent,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                                const SizedBox(width: 10),
+                                OutlinedButton.icon(
+                                  onPressed: _openMessages,
+                                  icon: const Icon(
+                                    Icons.chat_bubble_outline,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Messages'),
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          OutlinedButton.icon(
-                            onPressed: _openMessages,
-                            icon: const Icon(
-                              Icons.chat_bubble_outline,
-                              size: 18,
-                            ),
-                            label: const Text('Messages'),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -577,6 +586,348 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
+            ),
+
+            SliverToBoxAdapter(child: _buildStatsRow()),
+            SliverToBoxAdapter(child: _buildCompletenessCard()),
+            SliverToBoxAdapter(child: _buildAchievements()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(
+    IconData icon,
+    String label,
+    String value, {
+    bool isLink = false,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: AppColors.accent),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: scheme.onSurfaceVariant,
+                    fontSize: 11,
+                  ),
+                ),
+                Text(
+                  value,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: isLink ? AppColors.accent : scheme.onSurface,
+                    decoration: isLink ? TextDecoration.underline : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  int get _completeness {
+    final fields = [
+      _name,
+      _school,
+      _program,
+      _yearOfStudy,
+      _bio,
+      _interests,
+      _website,
+      _avatarUrl.isNotEmpty || _photoData.isNotEmpty || _photoPath.isNotEmpty
+          ? 'x'
+          : '',
+    ];
+    final filled = fields.where((f) => f.trim().isNotEmpty).length;
+    return (filled * 100 / fields.length).round();
+  }
+
+  Widget _buildBanner() {
+    return SizedBox(
+      height: 130,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: AppColors.brandGradient,
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      right: -30,
+                      top: -40,
+                      child: _bannerCircle(140, 0.12),
+                    ),
+                    Positioned(
+                      left: -20,
+                      bottom: -50,
+                      child: _bannerCircle(110, 0.10),
+                    ),
+                    Positioned(
+                      right: 70,
+                      bottom: 18,
+                      child: _bannerCircle(26, 0.18, color: AppColors.gold),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -43,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Theme.of(context).colorScheme.surface,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.accent.withValues(alpha: 0.3),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
+                child: _buildAvatar(),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 10,
+            right: 10,
+            child: Material(
+              color: Colors.white.withValues(alpha: 0.2),
+              shape: const CircleBorder(),
+              child: IconButton(
+                tooltip: 'Share profile',
+                icon: const Icon(
+                  Icons.ios_share,
+                  color: Colors.white,
+                  size: 20,
+                ),
+                onPressed: _shareProfile,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _bannerCircle(
+    double size,
+    double alpha, {
+    Color color = Colors.white,
+  }) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: color.withValues(alpha: alpha),
+      ),
+    );
+  }
+
+  Future<void> _shareProfile() async {
+    final lines = [
+      if (_name.isNotEmpty) _name,
+      if (_school.isNotEmpty) _school,
+      if (_program.isNotEmpty) _program,
+      if (_yearOfStudy.isNotEmpty) _yearOfStudy,
+      if (_website.isNotEmpty) _website,
+    ];
+    await Clipboard.setData(ClipboardData(text: lines.join('\n')));
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Profile details copied')));
+  }
+
+  Widget _statTile(IconData icon, String value, String label) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: GlassCard(
+        margin: EdgeInsets.zero,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(
+          children: [
+            Icon(icon, color: AppColors.accent, size: 22),
+            const SizedBox(height: 6),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            Text(
+              label,
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatsRow() {
+    final interestCount = _interests
+        .split(',')
+        .where((e) => e.trim().isNotEmpty)
+        .length;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Row(
+        children: [
+          _statTile(Icons.star_rounded, '${_postCount ?? 0}', 'Stars'),
+          const SizedBox(width: 10),
+          _statTile(Icons.interests_outlined, '$interestCount', 'Interests'),
+          const SizedBox(width: 10),
+          _statTile(Icons.verified_outlined, '$_completeness%', 'Complete'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCompletenessCard() {
+    final scheme = Theme.of(context).colorScheme;
+    final pct = _completeness;
+    final missing = <String>[
+      if (_school.isEmpty) 'school',
+      if (_program.isEmpty) 'program',
+      if (_yearOfStudy.isEmpty) 'year of study',
+      if (_bio.isEmpty) 'bio',
+      if (_interests.isEmpty) 'interests',
+      if (_website.isEmpty) 'website',
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: GlassCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Profile strength',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Text(
+                  '$pct%',
+                  style: const TextStyle(
+                    color: AppColors.accent,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: pct / 100,
+                minHeight: 8,
+                backgroundColor: AppColors.accent.withValues(alpha: 0.12),
+                valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              missing.isEmpty
+                  ? 'All set. Your profile is complete.'
+                  : 'Add your ${missing.take(3).join(', ')} to stand out.',
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAchievements() {
+    final stars = _postCount ?? 0;
+    final badges = <(IconData, String, bool)>[
+      (Icons.edit_note, 'First post', stars >= 1),
+      (Icons.local_fire_department_outlined, '5 stars', stars >= 5),
+      (Icons.emoji_events_outlined, '10 stars', stars >= 10),
+      (Icons.verified_outlined, 'Complete', _completeness == 100),
+    ];
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: GlassCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Achievements',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final b in badges)
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: b.$3 ? AppColors.brandGradient : null,
+                            color: b.$3
+                                ? null
+                                : scheme.onSurface.withValues(alpha: 0.06),
+                          ),
+                          child: Icon(
+                            b.$1,
+                            color: b.$3
+                                ? Colors.white
+                                : scheme.onSurface.withValues(alpha: 0.3),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          b.$2,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: b.$3
+                                ? scheme.onSurface
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
           ],
         ),

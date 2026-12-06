@@ -50,6 +50,11 @@ profiles, membership review, social features, messaging, cohorts, and listings.
    notifications, academic cohorts, and linked groups. It also sets up the
    avatar storage bucket, indexes, and Row Level Security policies. New
    Supabase Auth users automatically receive a profile row.
+   Then apply
+   [`supabase/migrations/20261206000000_launch_privacy_and_deletion.sql`](supabase/migrations/20261206000000_launch_privacy_and_deletion.sql)
+   to hide deletion-pending accounts, permanently delete expired stories, and
+   process 30-day account deletions. It requires the Supabase `pg_cron`
+   extension.
 3. Keep local Supabase values in an ignored `.env.local` file:
 
    ```dotenv
@@ -98,8 +103,43 @@ supabase functions deploy delete-account --project-ref YOUR_PROJECT_REF
 
 The function uses Supabase's server-side `SUPABASE_SERVICE_ROLE_KEY`; never add
 that key to the Flutter app or client build settings. The in-app Privacy and
-Terms page is a draft summary and must be replaced or approved by the operator
-before public launch.
+Terms page identifies Jackframes Innovation as the operator, Zambia as the
+initial market, the minimum age as 16, and the 30-day account-deletion recovery
+period. Qualified local counsel must approve the final policies before public
+launch.
+
+Account deletion is hidden and disabled immediately, and the database
+retention job permanently removes the account and its owned files 30 days
+later. A recovery request during that period must be sent from the account
+email to `jacksonnsongadevlog@gmail.com`.
+
+Only a project administrator should recover a verified pending deletion:
+
+```sql
+begin;
+delete from private.account_deletion_requests
+where user_id = 'USER_UUID_HERE';
+update auth.users
+set banned_until = null
+where id = 'USER_UUID_HERE';
+commit;
+```
+
+The recovered profile remains private until its owner changes the privacy
+setting.
+
+Project administrators can review in-app safety reports in the private
+schema:
+
+```sql
+select id, reporter_id, category, details, target_handle, status, created_at
+from private.safety_reports
+where status in ('open', 'investigating')
+order by created_at;
+```
+
+Update the report status only after the operator's documented investigation is
+complete.
 Marketplace photos use private cloud storage. Each published post earns one
 contribution star, calculated from the member's current posts.
 Profile names and photos appear in the feed, friends, direct chats, and
@@ -112,6 +152,42 @@ in local demo mode (demo posts, stars, listings, photos, and messages last only
 for the current app session);
 release builds show an unavailable screen instead. Existing local profiles
 and cohorts are not automatically imported into Supabase.
+
+## Public launch checklist
+
+The operator must complete these outside-repository actions before making the
+service public:
+
+1. Choose and configure a public HTTPS domain, and add it to Supabase Auth's
+   Site URL and redirect allow-list.
+2. Configure production email delivery and verify signup confirmation,
+   password reset, resend, and account recovery messages.
+3. Apply every migration, deploy `delete-account`, and verify the
+   `zitface-account-retention` cron job runs successfully.
+4. Confirm the production Supabase region and provider backup settings match
+   the published privacy policy. Configure a monitored alert for failed
+   retention jobs and Edge Function errors.
+5. Have qualified Zambia counsel approve the Privacy Policy, Terms of Use,
+   minimum age, abuse process, and the operator's contact details. Publish a
+   verified physical address if required by the final legal review or each
+   store.
+6. Create a real upload keystore, update `android/key.properties`, and preserve
+   the keystore and signing credentials in secure backups. Build an AAB with
+   `flutter build appbundle --release --dart-define-from-file=.env.local`.
+7. Configure Apple certificates, provisioning, App Store Connect identifiers,
+   privacy declarations, age rating, and a production iOS build.
+8. Configure Android and Apple store support links, content-moderation
+   contacts, screenshots, descriptions, category, age rating, and privacy/data
+   safety disclosures.
+9. Add automated hosting deployment for `build/web` only after the production
+   domain is selected and Supabase secrets are stored by the hosting provider
+   or GitHub Actions. The repository includes a GitHub Pages workflow at
+   `.github/workflows/deploy-web.yml`; enable GitHub Pages with **GitHub
+   Actions** as its source, then add `SUPABASE_URL` and
+   `SUPABASE_PUBLISHABLE_KEY` as repository secrets.
+10. Run a signed-in production smoke test for signup, email confirmation,
+    privacy audiences, uploads, media expiry, messaging, moderation reports,
+    account deletion, recovery, and final purge.
 
 ### CBU membership checks
 

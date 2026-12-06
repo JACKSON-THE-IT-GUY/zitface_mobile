@@ -180,7 +180,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       width: 10,
                       height: 10,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF10B981),
+                        color: AppColors.success,
                         shape: BoxShape.circle,
                         border: Border.all(
                           color: Theme.of(context).colorScheme.surface,
@@ -207,7 +207,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   widget.isOnline ? 'Online' : widget.peerHandle,
                   style: TextStyle(
                     color: widget.isOnline
-                        ? const Color(0xFF10B981)
+                        ? AppColors.success
                         : Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 11,
                   ),

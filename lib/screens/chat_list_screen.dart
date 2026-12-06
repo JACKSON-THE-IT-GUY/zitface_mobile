@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:zitface_mobile/widget/glass_card.dart';
 import 'chat_detail_screen.dart';
@@ -194,7 +195,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                                     width: 12,
                                     height: 12,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF10B981),
+                                      color: AppColors.success,
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: Theme.of(

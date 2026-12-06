@@ -86,17 +86,16 @@ void main() {
     expect(find.text('Delete account'), findsOneWidget);
   });
 
-  testWidgets('privacy and terms page identifies itself as a draft', (
+  testWidgets('privacy and terms page identifies operator and policies', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: LegalInformationScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Privacy and Terms'), findsOneWidget);
-    expect(find.textContaining('MVP draft'), findsOneWidget);
-    expect(find.text('Privacy summary'), findsOneWidget);
-    await tester.drag(find.byType(ListView), const Offset(0, -650));
-    await tester.pumpAndSettle();
-    expect(find.text('Terms summary'), findsOneWidget);
+    expect(find.text('Privacy Policy & Terms'), findsOneWidget);
+    expect(find.textContaining('Jackframes Innovation'), findsOneWidget);
+    expect(find.text('Privacy Policy'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Terms of Use'), 500);
+    expect(find.text('Terms of Use'), findsOneWidget);
   });
 }

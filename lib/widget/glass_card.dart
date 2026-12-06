@@ -6,14 +6,16 @@ class GlassCard extends StatelessWidget {
   final EdgeInsetsGeometry? margin;
   final double borderRadius;
   final double? width;
+  final bool flat;
 
   const GlassCard({
     super.key,
     required this.child,
     this.padding,
     this.margin,
-    this.borderRadius = 20,
+    this.borderRadius = 24,
     this.width,
+    this.flat = false,
   });
 
   @override
@@ -27,13 +29,24 @@ class GlassCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(borderRadius),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isDark ? 0.18 : 0.045),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
-            ),
-          ],
+          border: flat
+              ? null
+              : Border.all(
+                  color: theme.colorScheme.outline.withValues(
+                    alpha: isDark ? 0.8 : 0.7,
+                  ),
+                ),
+          boxShadow: flat
+              ? null
+              : [
+                  BoxShadow(
+                    color: (isDark ? Colors.black : const Color(0xFF2E1F9E))
+                        .withValues(alpha: isDark ? 0.35 : 0.07),
+                    blurRadius: 28,
+                    spreadRadius: -6,
+                    offset: const Offset(0, 12),
+                  ),
+                ],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(borderRadius),

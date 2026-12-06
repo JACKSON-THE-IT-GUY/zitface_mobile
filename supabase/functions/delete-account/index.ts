@@ -64,59 +64,40 @@ Deno.serve(async (request: Request) => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
-  async function collectOwnedFiles(bucket: string, ownerId: string): Promise<string[]> {
-    const paths: string[] = [];
-
-    async function visit(prefix: string): Promise<void> {
-      let offset = 0;
-      while (true) {
-        const { data, error } = await admin.storage.from(bucket).list(prefix, {
-          limit: 100,
-          offset,
-        });
-        if (error) throw error;
-        if (!data.length) return;
-
-        for (const item of data) {
-          const path = `${prefix}/${item.name}`;
-          if (item.id === null) {
-            await visit(path);
-          } else {
-            paths.push(path);
-          }
-        }
-        if (data.length < 100) return;
-        offset += data.length;
-      }
-    }
-
-    await visit(ownerId);
-    for (let index = 0; index < paths.length; index += 100) {
-      const { error } = await admin.storage.from(bucket).remove(
-        paths.slice(index, index + 100),
-      );
-      if (error) throw error;
-    }
-    return paths;
-  }
-
   try {
     const ownerId = userData.user.id;
-    for (const bucket of [
-      "avatars",
-      "post-media",
-      "story-media",
-      "story-audio",
-      "market-media",
-    ]) {
-      await collectOwnedFiles(bucket, ownerId);
-    }
+    const { data: deletionRequests, error: requestError } = await admin.rpc(
+      "schedule_account_deletion",
+      { target_user_id: ownerId },
+    );
+    if (requestError) throw requestError;
+    const deletionRequest = deletionRequests?.[0];
+    if (!deletionRequest) throw new Error("Deletion schedule was not created.");
 
-    const { error } = await admin.auth.admin.deleteUser(ownerId);
-    if (error) throw error;
-    return jsonResponse({ deleted: true }, 200);
+    const { error: privacyError } = await admin
+      .from("profiles")
+      .update({ is_private: true })
+      .eq("id", ownerId);
+    if (privacyError) throw privacyError;
+
+    const { error: banError } = await admin.auth.admin.updateUserById(ownerId, {
+      ban_duration: "720h",
+    });
+    if (banError) throw banError;
+
+    const { error: signOutError } = await admin.auth.admin.signOut(token, "global");
+    if (signOutError) {
+      console.warn("Account deletion was scheduled, but session revocation failed", signOutError);
+    }
+    return jsonResponse({
+      scheduled: true,
+      requestedAt: deletionRequest.requested_at,
+      deleteAfter: deletionRequest.delete_after,
+    }, 200);
   } catch (error) {
-    console.error("Account deletion failed", error);
-    return jsonResponse({ error: "Account deletion could not be completed." }, 500);
+    console.error("Account deletion scheduling failed", error);
+    return jsonResponse({
+      error: "Account deletion could not be scheduled. Contact privacy support.",
+    }, 500);
   }
 });

@@ -17,7 +17,7 @@ import 'menu_screen.dart';
 import 'create_post_screen.dart';
 import 'story_composer_sheet.dart';
 
-const _homeActionColor = Color(0xFFC62828);
+const _homeActionColor = AppColors.accent;
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback? onProfileTap;
@@ -611,9 +611,6 @@ class _HomeScreenState extends State<HomeScreen> {
             : Colors.black.withValues(alpha: 0.05);
         final mutedText = Theme.of(context).colorScheme.onSurfaceVariant;
         final bodyText = Theme.of(context).colorScheme.onSurface;
-        final softSurface = isDark
-            ? Colors.black.withValues(alpha: 0.3)
-            : Theme.of(context).colorScheme.surfaceContainerHighest;
 
         return Scaffold(
           backgroundColor: Colors.transparent,
@@ -639,15 +636,22 @@ class _HomeScreenState extends State<HomeScreen> {
                                 onTap: () => _openMenu(context),
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                'ZITFACE',
-                                style: TextStyle(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurface,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: 1.0,
+                              ShaderMask(
+                                shaderCallback: (bounds) =>
+                                    const LinearGradient(
+                                      colors: [
+                                        AppColors.accent,
+                                        AppColors.gold,
+                                      ],
+                                    ).createShader(bounds),
+                                child: const Text(
+                                  'ZITFACE',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                    letterSpacing: 3.0,
+                                  ),
                                 ),
                               ),
                             ],
@@ -699,8 +703,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                       vertical: 10,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: softSurface,
-                                      borderRadius: BorderRadius.circular(20),
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.surface,
+                                      borderRadius: BorderRadius.circular(28),
+                                      border: Border.all(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.outline,
+                                      ),
                                     ),
                                     child: GestureDetector(
                                       onTap: () => _openCreatePost(context),
@@ -793,8 +804,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(height: 16),
                           ],
                           if (!ZitfaceBackend.isConfigured)
-                            Container(
-                              color: Colors.transparent,
+                            GlassCard(
+                              padding: EdgeInsets.zero,
+                              borderRadius: 0,
+                              flat: true,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -1041,6 +1054,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     return GlassCard(
       padding: EdgeInsets.zero,
+      borderRadius: 0,
+      flat: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1351,9 +1366,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  Color(0xFFF9A825),
-                  Color(0xFFC62828),
-                  Color(0xFF9C27B0),
+                  AppColors.gold,
+                  AppColors.accent,
+                  AppColors.accentSoft,
                 ],
               )
             : null,

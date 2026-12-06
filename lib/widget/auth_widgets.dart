@@ -249,7 +249,7 @@ class GradientAuthButton extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         gradient: const LinearGradient(
-          colors: [AppColors.accent, Color(0xFF0860E8)],
+          colors: [AppColors.accent, AppColors.accentDeep],
         ),
       ),
       child: Material(

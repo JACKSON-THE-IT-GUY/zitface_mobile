@@ -1,3 +1,4 @@
+import '../theme/app_theme.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -665,7 +666,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                           width: 11,
                                           height: 11,
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFF10B981),
+                                            color: AppColors.success,
                                             shape: BoxShape.circle,
                                             border: Border.all(
                                               color: Theme.of(

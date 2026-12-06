@@ -269,13 +269,13 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     final password = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete account permanently?'),
+        title: const Text('Schedule account deletion?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Your profile, posts, messages, listings, membership record, and uploaded files will be deleted. This cannot be undone.',
+              'Your account and content will be hidden immediately and permanently deleted after 30 days. You will be signed out now. During that period, contact jacksonnsongadevlog@gmail.com to request recovery or ask about the deletion.',
             ),
             const SizedBox(height: 16),
             TextField(
@@ -296,7 +296,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
             ),
             onPressed: () =>
                 Navigator.pop(dialogContext, passwordController.text),
-            child: const Text('Delete account'),
+            child: const Text('Schedule deletion'),
           ),
         ],
       ),
@@ -309,10 +309,18 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
     }
 
     try {
-      await ZitfaceBackend.deleteMyAccount(password: password);
+      final deleteAfter = await ZitfaceBackend.deleteMyAccount(
+        password: password,
+      );
       await ZitfaceBackend.client.auth.signOut(scope: SignOutScope.local);
+      if (mounted) {
+        _showMessage(
+          'Deletion scheduled for ${deleteAfter.day}/'
+          '${deleteAfter.month}/${deleteAfter.year}.',
+        );
+      }
     } on Exception catch (error) {
-      if (mounted) _showMessage('Could not delete account: $error');
+      if (mounted) _showMessage('Could not schedule deletion: $error');
     }
   }
 
@@ -408,7 +416,7 @@ class _AccountSettingsScreenState extends State<AccountSettingsScreen> {
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
               subtitle: const Text(
-                'Permanently remove your account and its data',
+                'Hide now and permanently delete after 30 days',
               ),
               onTap: _deleteAccount,
             ),

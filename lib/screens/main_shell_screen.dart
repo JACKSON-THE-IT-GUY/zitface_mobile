@@ -20,6 +20,9 @@ class MainShellScreen extends StatefulWidget {
 
 class _MainShellScreenState extends State<MainShellScreen> {
   int _currentIndex = 0;
+  // Home and Profile load on startup; other tabs build on first visit so
+  // signing in doesn't trigger every screen's backend requests at once.
+  final Set<int> _builtTabs = {0, 6};
   final ValueNotifier<int> _postSignal = ValueNotifier(0);
   final ValueNotifier<int> _chatSignal = ValueNotifier(0);
   final ValueNotifier<int> _homeSignal = ValueNotifier(0);
@@ -67,7 +70,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
     if (index == 2) _friendsSignal.value++;
     if (index == 4) _marketSignal.value++;
     if (index == 5) _chatSignal.value++;
-    setState(() => _currentIndex = index);
+    setState(() {
+      _currentIndex = index;
+      _builtTabs.add(index);
+    });
   }
 
   void _openProfileTab() {
@@ -102,24 +108,29 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     child: Center(
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 1440),
-                        child: SizedBox.expand(
-                          child: IndexedStack(
-                            index: _currentIndex,
-                            children: _screens,
-                          ),
-                        ),
+                        child: SizedBox.expand(child: _buildTabStack()),
                       ),
                     ),
                   ),
                 ],
               )
-            : IndexedStack(index: _currentIndex, children: _screens);
+            : _buildTabStack();
 
         return GlassScaffold(
           bottomNavigationBar: bottomNavigationBar,
           child: appBody,
         );
       },
+    );
+  }
+
+  Widget _buildTabStack() {
+    return IndexedStack(
+      index: _currentIndex,
+      children: [
+        for (var i = 0; i < _screens.length; i++)
+          _builtTabs.contains(i) ? _screens[i] : const SizedBox.shrink(),
+      ],
     );
   }
 
@@ -137,8 +148,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
           'ZITFACE',
           style: TextStyle(
             color: AppColors.accent,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 3,
           ),
         ),
       ),
@@ -218,14 +230,16 @@ class _MainShellScreenState extends State<MainShellScreen> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.only(left: 12, right: 12, bottom: 10),
+      padding: const EdgeInsets.only(left: 14, right: 14, bottom: 12),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(28),
           border: Border.all(
-            color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.45),
+            color: Theme.of(
+              context,
+            ).colorScheme.outline.withValues(alpha: 0.45),
           ),
           boxShadow: [
             BoxShadow(
@@ -234,8 +248,9 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     ? 0.18
                     : 0.06,
               ),
-              blurRadius: 12,
-              offset: const Offset(0, 3),
+              blurRadius: 30,
+              spreadRadius: -4,
+              offset: const Offset(0, 12),
             ),
           ],
         ),
@@ -257,10 +272,8 @@ class _MainShellScreenState extends State<MainShellScreen> {
                     horizontal: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: isActive
-                        ? AppColors.accent.withValues(alpha: 0.12)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(14),
+                    gradient: isActive ? AppColors.brandGradient : null,
+                    borderRadius: BorderRadius.circular(20),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -272,7 +285,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
                                   ? navItems[index]['activeIcon']
                                   : navItems[index]['icon'],
                               color: isActive
-                                  ? Theme.of(context).colorScheme.onSurface
+                                  ? Colors.white
                                   : Theme.of(
                                       context,
                                     ).colorScheme.onSurfaceVariant,
@@ -285,12 +298,12 @@ class _MainShellScreenState extends State<MainShellScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: isActive
-                              ? Theme.of(context).colorScheme.onSurface
+                              ? Colors.white
                               : Theme.of(context).colorScheme.onSurfaceVariant,
                           fontSize: 9,
                           fontWeight: isActive
-                              ? FontWeight.w600
-                              : FontWeight.w400,
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                         ),
                       ),
                     ],

@@ -302,11 +302,51 @@ class ZitfaceBackend {
         .eq('id', user.id);
   }
 
-  static Future<void> deleteMyAccount({required String password}) async {
-    await client.functions.invoke(
+  static Future<void> submitSafetyReport({
+    required String category,
+    required String details,
+    String targetHandle = '',
+  }) async {
+    if (client.auth.currentUser == null) {
+      throw StateError('Sign in before reporting a safety concern.');
+    }
+    await client.rpc(
+      'submit_safety_report',
+      params: {
+        'p_category': category,
+        'p_details': details.trim(),
+        'p_target_handle': targetHandle.trim(),
+      },
+    );
+  }
+
+  static Future<void> setMemberBlocked({
+    required String handle,
+    required bool blocked,
+  }) async {
+    if (client.auth.currentUser == null) {
+      throw StateError('Sign in before changing a block.');
+    }
+    await client.rpc(
+      'block_member_by_handle',
+      params: {'p_handle': handle, 'p_blocked': blocked},
+    );
+  }
+
+  static Future<DateTime> deleteMyAccount({required String password}) async {
+    final response = await client.functions.invoke(
       'delete-account',
       body: {'password': password},
     );
+    final data = response.data;
+    if (data is! Map || data['scheduled'] != true) {
+      throw StateError('Account deletion was not scheduled.');
+    }
+    final deleteAfter = DateTime.tryParse(data['deleteAfter'] as String? ?? '');
+    if (deleteAfter == null) {
+      throw StateError('The deletion schedule was not returned.');
+    }
+    return deleteAfter.toLocal();
   }
 
   static Future<List<Map<String, dynamic>>> loadAcademicCohorts() async {

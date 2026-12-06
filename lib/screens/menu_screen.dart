@@ -40,6 +40,217 @@ class MenuScreen extends StatelessWidget {
     showUnavailableFeature(context, feature);
   }
 
+  Future<void> _reportProblem(BuildContext context) async {
+    if (!ZitfaceBackend.isConfigured ||
+        ZitfaceBackend.client.auth.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sign in to a connected account to submit a report.'),
+        ),
+      );
+      return;
+    }
+    final detailsController = TextEditingController();
+    final handleController = TextEditingController();
+    String category = 'Harassment or abuse';
+    final report = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Report a safety concern'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: category,
+                decoration: const InputDecoration(labelText: 'Category'),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'Harassment or abuse',
+                    child: Text('Harassment or abuse'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Hateful or unsafe content',
+                    child: Text('Hateful or unsafe content'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Spam or fraud',
+                    child: Text('Spam or fraud'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Privacy or identity',
+                    child: Text('Privacy or identity'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Copyright or rights',
+                    child: Text('Copyright or rights'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'Technical or account problem',
+                    child: Text('Technical or account problem'),
+                  ),
+                ],
+                onChanged: (value) => category = value ?? category,
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: handleController,
+                decoration: const InputDecoration(
+                  labelText: 'Member handle (optional)',
+                  hintText: '@handle',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: detailsController,
+                maxLines: 5,
+                maxLength: 2000,
+                decoration: const InputDecoration(
+                  labelText: 'What happened?',
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, {
+              'category': category,
+              'handle': handleController.text,
+              'details': detailsController.text,
+            }),
+            child: const Text('Submit report'),
+          ),
+        ],
+      ),
+    );
+    final details = detailsController.text;
+    detailsController.dispose();
+    handleController.dispose();
+    if (report == null || !context.mounted) return;
+    if (details.trim().length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Describe the issue in at least 10 characters.'),
+        ),
+      );
+      return;
+    }
+
+    try {
+      await ZitfaceBackend.submitSafetyReport(
+        category: report['category']!,
+        targetHandle: report['handle'] ?? '',
+        details: report['details'] ?? '',
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Report submitted. The operator will review it as soon as possible.',
+          ),
+        ),
+      );
+    } on Exception catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not submit report: $error')),
+        );
+      }
+    }
+  }
+
+  Future<void> _manageBlock(BuildContext context) async {
+    if (!ZitfaceBackend.isConfigured ||
+        ZitfaceBackend.client.auth.currentUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Sign in to a connected account to manage blocks.'),
+        ),
+      );
+      return;
+    }
+    final handleController = TextEditingController();
+    bool blocked = true;
+    final result = await showDialog<Map<String, Object>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Block or unblock a member'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Blocking hides the member, their content, and conversation. '
+              'Either person can still report previous conduct.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: handleController,
+              decoration: const InputDecoration(
+                labelText: 'Exact member handle',
+                hintText: '@handle',
+              ),
+            ),
+            DropdownButtonFormField<bool>(
+              initialValue: blocked,
+              items: const [
+                DropdownMenuItem(value: true, child: Text('Block member')),
+                DropdownMenuItem(value: false, child: Text('Unblock member')),
+              ],
+              onChanged: (value) => blocked = value ?? true,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, {
+              'handle': handleController.text,
+              'blocked': blocked,
+            }),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    handleController.dispose();
+    if (result == null || !context.mounted) return;
+    final handle = (result['handle'] as String).trim();
+    if (handle.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Enter a member handle.')));
+      return;
+    }
+    final shouldBlock = result['blocked'] as bool;
+    try {
+      await ZitfaceBackend.setMemberBlocked(
+        handle: handle,
+        blocked: shouldBlock,
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(shouldBlock ? 'Member blocked.' : 'Member unblocked.'),
+        ),
+      );
+    } on Exception catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update block: $error')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -239,7 +450,13 @@ class MenuScreen extends StatelessWidget {
                     context,
                     Icons.report_problem_outlined,
                     'Report a Problem',
-                    onTap: () => _unavailable(context, 'Problem reports'),
+                    onTap: () => _reportProblem(context),
+                  ),
+                  _buildMenuItem(
+                    context,
+                    Icons.person_off_outlined,
+                    'Block a Member',
+                    onTap: () => _manageBlock(context),
                   ),
                   _buildMenuItem(
                     context,
@@ -273,7 +490,7 @@ class MenuScreen extends StatelessWidget {
                     child: Text(
                       'Log Out',
                       style: TextStyle(
-                        color: Color(0xFFEF4444), // Muted warning red accent
+                        color: AppColors.danger, // Muted warning red accent
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
@@ -479,7 +696,7 @@ class MenuScreen extends StatelessWidget {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEF4444),
+                backgroundColor: AppColors.danger,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(10),
                 ),
