@@ -21,7 +21,6 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _isSubmitting = false;
   bool _isSendingReset = false;
-  bool _isResendingConfirmation = false;
 
   @override
   void initState() {
@@ -89,36 +88,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _resendConfirmation() async {
-    if (_isResendingConfirmation) return;
-    final email = _emailController.text.trim();
-    if (email.isEmpty) {
-      _showMessage('Enter your email address first.');
-      return;
-    }
-    if (!ZitfaceBackend.isConfigured) {
-      _showMessage('Configure Supabase to resend a confirmation email.');
-      return;
-    }
-
-    setState(() => _isResendingConfirmation = true);
-    try {
-      await ZitfaceBackend.client.auth.resend(
-        type: OtpType.signup,
-        email: email,
-      );
-      if (mounted) {
-        _showMessage('If the account needs confirmation, a new email was requested.');
-      }
-    } on AuthException catch (error) {
-      if (mounted) _showMessage(error.message);
-    } on Exception catch (error) {
-      if (mounted) _showMessage('Could not resend confirmation email: $error');
-    } finally {
-      if (mounted) setState(() => _isResendingConfirmation = false);
-    }
-  }
-
   void _showMessage(String message) {
     ScaffoldMessenger.of(
       context,
@@ -156,150 +125,136 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                  const Text(
-                    'ZITFACE',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.accent,
-                      fontSize: 38,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 3,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Connect with the campus network',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 32),
-                  if (widget.message != null) ...[
-                    Text(
-                      widget.message!,
+                    const Text(
+                      'ZITFACE',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
+                        color: AppColors.accent,
+                        fontSize: 38,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 3,
                       ),
                     ),
-                    const SizedBox(height: 20),
-                  ],
-                  _buildGlassInputCard(
-                    child: Column(
-                      children: [
-                        TextField(
-                          controller: _emailController,
-                          keyboardType: TextInputType.emailAddress,
-                          autocorrect: false,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                          decoration: _buildInputDecoration(
-                            hintText: 'Email address',
-                            icon: Icons.alternate_email,
-                          ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Connect with the campus network',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 14,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    if (widget.message != null) ...[
+                      Text(
+                        widget.message!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8.0),
-                          child: Divider(
-                            color: Theme.of(context).colorScheme.outline,
-                            height: 1,
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+                    _buildGlassInputCard(
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _emailController,
+                            keyboardType: TextInputType.emailAddress,
+                            autocorrect: false,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            decoration: _buildInputDecoration(
+                              hintText: 'Email address',
+                              icon: Icons.alternate_email,
+                            ),
                           ),
-                        ),
-                        TextField(
-                          controller: _passwordController,
-                          obscureText: _obscurePassword,
-                          onSubmitted: (_) => _signIn(),
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSurface,
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 8.0),
+                            child: Divider(
+                              color: Theme.of(context).colorScheme.outline,
+                              height: 1,
+                            ),
                           ),
-                          decoration: _buildInputDecoration(
-                            hintText: 'Password',
-                            icon: Icons.lock_outline,
-                            suffixIcon: IconButton(
-                              tooltip: _obscurePassword
-                                  ? 'Show password'
-                                  : 'Hide password',
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                                size: 20,
-                              ),
-                              onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
+                          TextField(
+                            controller: _passwordController,
+                            obscureText: _obscurePassword,
+                            onSubmitted: (_) => _signIn(),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
+                            decoration: _buildInputDecoration(
+                              hintText: 'Password',
+                              icon: Icons.lock_outline,
+                              suffixIcon: IconButton(
+                                tooltip: _obscurePassword
+                                    ? 'Show password'
+                                    : 'Hide password',
+                                icon: Icon(
+                                  _obscurePassword
+                                      ? Icons.visibility_off
+                                      : Icons.visibility,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                  size: 20,
+                                ),
+                                onPressed: () => setState(
+                                  () => _obscurePassword = !_obscurePassword,
+                                ),
                               ),
                             ),
                           ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    ElevatedButton(
+                      onPressed: _isSubmitting ? null : _signIn,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.accent,
+                        foregroundColor: AppColors.onAccent,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  ElevatedButton(
-                    onPressed: _isSubmitting ? null : _signIn,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.accent,
-                      foregroundColor: AppColors.onAccent,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        elevation: 0,
                       ),
-                      elevation: 0,
-                    ),
-                    child: Text(
-                      _isSubmitting ? 'Signing in...' : 'Sign In',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                      child: Text(
+                        _isSubmitting ? 'Signing in...' : 'Sign In',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: _isSendingReset ? null : _sendPasswordReset,
-                    child: Text(
-                      _isSendingReset
-                          ? 'Sending reset email...'
-                          : 'Forgot Password?',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 13,
+                    TextButton(
+                      onPressed: _isSendingReset ? null : _sendPasswordReset,
+                      child: Text(
+                        _isSendingReset
+                            ? 'Sending reset email...'
+                            : 'Forgot Password?',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: _isResendingConfirmation
-                        ? null
-                        : _resendConfirmation,
-                    child: Text(
-                      _isResendingConfirmation
-                          ? 'Requesting confirmation email...'
-                          : 'Resend confirmation email',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 13,
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SignUpScreen(),
+                        ),
+                      ),
+                      child: Text(
+                        'Create an account',
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pushReplacement(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SignUpScreen(),
-                      ),
-                    ),
-                    child: Text(
-                      'Create an account',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
                   ],
                 ),
               ),

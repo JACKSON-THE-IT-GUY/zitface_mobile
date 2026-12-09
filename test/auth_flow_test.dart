@@ -19,18 +19,12 @@ void main() {
     expect(find.byType(LoginScreen), findsOneWidget);
   });
 
-  testWidgets('resend confirmation requires Supabase configuration', (
+  testWidgets('login does not offer confirmation email resend', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
-    await tester.enterText(find.byType(TextField).first, 'student@example.com');
-    await tester.tap(find.text('Resend confirmation email'));
-    await tester.pump();
 
-    expect(
-      find.text('Configure Supabase to resend a confirmation email.'),
-      findsOneWidget,
-    );
+    expect(find.text('Resend confirmation email'), findsNothing);
   });
 
   testWidgets(
