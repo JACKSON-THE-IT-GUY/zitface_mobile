@@ -63,6 +63,10 @@ profiles, membership review, social features, messaging, cohorts, and listings.
    [`supabase/migrations/20261210110000_student_onboarding_and_academic_context.sql`](supabase/migrations/20261210110000_student_onboarding_and_academic_context.sql)
    to require post-login student setup, derive study year from the CBU SIN
    intake year, and provide academic context to groups and study materials.
+   Finally apply
+   [`supabase/migrations/20261210130000_chat_attachments.sql`](supabase/migrations/20261210130000_chat_attachments.sql)
+   to enable private photos, camera uploads, files, and retention cleanup for
+   chat attachments.
 3. Keep local Supabase values in an ignored `.env.local` file:
 
    ```dotenv

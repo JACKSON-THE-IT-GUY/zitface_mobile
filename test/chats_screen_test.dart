@@ -54,4 +54,21 @@ void main() {
 
     expect(find.text('See you at the library'), findsOneWidget);
   });
+
+  testWidgets('conversation exposes emoji and attachment controls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: ChatDetailScreen(peerName: 'Phanciah', peerHandle: 'SICT'),
+      ),
+    );
+
+    expect(find.byTooltip('Choose emoji'), findsOneWidget);
+    expect(find.byTooltip('Add attachment'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Choose emoji'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Offstage), findsWidgets);
+  });
 }

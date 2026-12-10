@@ -1184,26 +1184,113 @@ class ZitfaceBackend {
         .from('messages')
         .stream(primaryKey: ['id'])
         .eq('conversation_id', conversationId)
-        .order('created_at', ascending: true);
+        .order('created_at', ascending: true)
+        .asyncMap((messages) async {
+          return Future.wait(
+            messages.map((message) async {
+              final attachmentPath = message['attachment_path'] as String?;
+              String? attachmentUrl;
+              if (attachmentPath != null && attachmentPath.isNotEmpty) {
+                try {
+                  attachmentUrl = await client.storage
+                      .from('message-media')
+                      .createSignedUrl(attachmentPath, 3600);
+                } on Exception {
+                  attachmentUrl = null;
+                }
+              }
+              return <String, dynamic>{
+                ...message,
+                'attachment_url': attachmentUrl,
+              };
+            }),
+          );
+        });
   }
 
-  static Future<void> sendMessage({
+  static Future<Map<String, dynamic>> sendMessage({
     required String conversationId,
-    required String body,
+    String body = '',
+    Uint8List? attachmentBytes,
+    String? attachmentName,
+    String? attachmentType,
   }) async {
     final userId = client.auth.currentUser?.id;
     if (userId == null) {
       throw StateError('Sign in before sending a message.');
     }
     final normalizedBody = body.trim();
-    if (normalizedBody.isEmpty) {
+    if (normalizedBody.isEmpty && attachmentBytes == null) {
       throw const FormatException('Write a message before sending.');
     }
-    await client.from('messages').insert({
+
+    String? attachmentPath;
+    if (attachmentBytes != null) {
+      if (attachmentBytes.isEmpty || attachmentBytes.lengthInBytes > 52428800) {
+        throw const FormatException('Attachments must be 50 MB or smaller.');
+      }
+      final normalizedName = attachmentName?.trim();
+      final normalizedType = attachmentType?.trim();
+      if (normalizedName == null ||
+          normalizedName.isEmpty ||
+          normalizedType == null ||
+          normalizedType.isEmpty) {
+        throw const FormatException('The attachment details are invalid.');
+      }
+      final safeName = normalizedName
+          .replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_')
+          .split('/')
+          .last;
+      attachmentPath =
+          '$userId/$conversationId/'
+          '${DateTime.now().microsecondsSinceEpoch}_$safeName';
+      await client.storage
+          .from('message-media')
+          .uploadBinary(
+            attachmentPath,
+            attachmentBytes,
+            fileOptions: FileOptions(
+              contentType: normalizedType,
+              upsert: false,
+            ),
+          );
+    }
+
+    final payload = <String, dynamic>{
       'conversation_id': conversationId,
       'sender_id': userId,
-      'body': normalizedBody,
-    });
+      'body': normalizedBody.isEmpty ? null : normalizedBody,
+      'attachment_path': attachmentPath,
+      'attachment_name': attachmentName?.trim(),
+      'attachment_type': attachmentType?.trim(),
+      'attachment_size': attachmentBytes?.lengthInBytes,
+    };
+    try {
+      final row = await client
+          .from('messages')
+          .insert(payload)
+          .select(
+            'id, sender_id, body, attachment_path, attachment_name, '
+            'attachment_type, attachment_size, created_at',
+          )
+          .single();
+      return {
+        ...row,
+        if (attachmentPath != null)
+          'attachment_url': await client.storage
+              .from('message-media')
+              .createSignedUrl(attachmentPath, 3600),
+      };
+    } on Exception {
+      if (attachmentPath != null) {
+        try {
+          await client.storage.from('message-media').remove([attachmentPath]);
+        } on Exception {
+          // Keep the original message insertion error.
+        }
+      }
+      rethrow;
+    }
   }
 
   static Future<List<Map<String, dynamic>>> loadMarketListings() async {

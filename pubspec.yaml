@@ -42,6 +42,8 @@ dependencies:
   video_player: ^2.14.1
   file_picker: ^13.4.1
   just_audio: ^0.10.6
+  emoji_picker_flutter: ^4.5.4
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

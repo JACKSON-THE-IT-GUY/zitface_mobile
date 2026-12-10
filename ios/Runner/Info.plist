@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select a photo from your library for your profile or story.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to share in ZITFACE chats.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
