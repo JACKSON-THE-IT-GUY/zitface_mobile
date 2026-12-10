@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import '../theme/app_theme.dart';
 import '../widget/glass_card.dart';
+import '../services/zitface_backend.dart';
 
 class _CbuSchool {
   final String name;
@@ -24,6 +26,9 @@ class MaterialsScreen extends StatefulWidget {
 class _MaterialsScreenState extends State<MaterialsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  String _mySchool = '';
+  String _myProgram = '';
+  int? _myAcademicYear;
 
   static const List<_CbuSchool> _schools = [
     _CbuSchool(
@@ -74,6 +79,28 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    if (ZitfaceBackend.isConfigured) {
+      unawaited(_loadAcademicContext());
+    }
+  }
+
+  Future<void> _loadAcademicContext() async {
+    try {
+      final context = await ZitfaceBackend.loadMyAcademicContext();
+      if (!mounted || context == null) return;
+      setState(() {
+        _mySchool = context['school'] as String? ?? '';
+        _myProgram = context['program'] as String? ?? '';
+        _myAcademicYear = context['academic_year'] as int?;
+      });
+    } on Exception catch (error) {
+      debugPrint('Could not personalize study materials: $error');
+    }
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
@@ -83,8 +110,17 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
   Widget build(BuildContext context) {
     final query = _query.toLowerCase();
     final schools = _schools.where((school) {
-      return school.name.toLowerCase().contains(query) ||
+      final matchesQuery =
+          school.name.toLowerCase().contains(query) ||
           school.abbreviation.toLowerCase().contains(query);
+      if (!ZitfaceBackend.isConfigured || _mySchool.isEmpty) {
+        return matchesQuery;
+      }
+      final normalizedSchool = _mySchool.toLowerCase();
+      final belongsToSchool =
+          school.name.toLowerCase() == normalizedSchool ||
+          school.abbreviation.toLowerCase() == normalizedSchool;
+      return matchesQuery && belongsToSchool;
     }).toList();
 
     return Scaffold(
@@ -166,8 +202,28 @@ class _MaterialsScreenState extends State<MaterialsScreen> {
                       ),
                     ),
                     const SizedBox(height: 20),
+                    if (_mySchool.isNotEmpty) ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.accent.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(
+                          'Your academic context: $_mySchool · $_myProgram'
+                          '${_myAcademicYear == null ? '' : ' · Year $_myAcademicYear'}',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurface,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                    ],
                     Text(
-                      'ALL SCHOOLS',
+                      _mySchool.isEmpty ? 'ALL SCHOOLS' : 'YOUR SCHOOL',
                       style: TextStyle(
                         color: Theme.of(
                           context,

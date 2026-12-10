@@ -16,4 +16,12 @@ void main() {
     expect(isValidCbuStudentSin('201257245'), isFalse);
     expect(isValidCbuStudentSin('2A125724'), isFalse);
   });
+
+  test('derives academic year from the CBU SIN intake year', () {
+    expect(cbuStudentAcademicYear('23123456', currentYear: 2026), 4);
+    expect(cbuStudentAcademicYear('26123456', currentYear: 2026), 1);
+    expect(cbuStudentAcademicYear('19123456', currentYear: 2026), 8);
+    expect(cbuStudentAcademicYear('27123456', currentYear: 2026), 1);
+    expect(cbuStudentAcademicYear('28123456', currentYear: 2026), isNull);
+  });
 }

@@ -71,54 +71,59 @@ class _GroupsScreenState extends State<GroupsScreen> {
   final List<_AcademicCohort> _cohorts = [];
   List<_AcademicCohort> _filteredCohorts = [];
   bool _isLoadingCohorts = true;
+  String _mySchool = '';
+  String _myProgram = '';
+  int? _myAcademicYear;
 
-  final List<CbuGroup> _allGroups = ZitfaceBackend.isConfigured ? [] : [
-    CbuGroup(
-      name: 'SICT (Computer Science)',
-      members: '1.2k',
-      category: 'School Hub',
-      description:
-          'Official portal for SICT updates, programming labs, and project teams.',
-      icon: Icons.code_rounded,
-      isJoined: true,
-    ),
-    CbuGroup(
-      name: 'CBU Guild Union',
-      members: '4.8k',
-      category: 'Campus Life',
-      description:
-          'Student representation, campus announcements, and university politics.',
-      icon: Icons.account_balance_rounded,
-      isJoined: true,
-    ),
-    CbuGroup(
-      name: 'School of Engineering',
-      members: '2.1k',
-      category: 'School Hub',
-      description:
-          'Civil, Electrical, and Mechanical engineering discussions and notes.',
-      icon: Icons.engineering_rounded,
-      isJoined: false,
-    ),
-    CbuGroup(
-      name: 'Copperbelt Football Fanatics',
-      members: '850',
-      category: 'Sports & Recreation',
-      description:
-          'CBU sports fixtures, inter-school tournaments, and match chat.',
-      icon: Icons.sports_soccer_rounded,
-      isJoined: false,
-    ),
-    CbuGroup(
-      name: 'Campus Developers & Tech',
-      members: '640',
-      category: 'Tech Community',
-      description:
-          'Flutter, Web, AI, and software dev collaboration across CBU.',
-      icon: Icons.terminal_rounded,
-      isJoined: true,
-    ),
-  ];
+  final List<CbuGroup> _allGroups = ZitfaceBackend.isConfigured
+      ? []
+      : [
+          CbuGroup(
+            name: 'SICT (Computer Science)',
+            members: '1.2k',
+            category: 'School Hub',
+            description:
+                'Official portal for SICT updates, programming labs, and project teams.',
+            icon: Icons.code_rounded,
+            isJoined: true,
+          ),
+          CbuGroup(
+            name: 'CBU Guild Union',
+            members: '4.8k',
+            category: 'Campus Life',
+            description:
+                'Student representation, campus announcements, and university politics.',
+            icon: Icons.account_balance_rounded,
+            isJoined: true,
+          ),
+          CbuGroup(
+            name: 'School of Engineering',
+            members: '2.1k',
+            category: 'School Hub',
+            description:
+                'Civil, Electrical, and Mechanical engineering discussions and notes.',
+            icon: Icons.engineering_rounded,
+            isJoined: false,
+          ),
+          CbuGroup(
+            name: 'Copperbelt Football Fanatics',
+            members: '850',
+            category: 'Sports & Recreation',
+            description:
+                'CBU sports fixtures, inter-school tournaments, and match chat.',
+            icon: Icons.sports_soccer_rounded,
+            isJoined: false,
+          ),
+          CbuGroup(
+            name: 'Campus Developers & Tech',
+            members: '640',
+            category: 'Tech Community',
+            description:
+                'Flutter, Web, AI, and software dev collaboration across CBU.',
+            icon: Icons.terminal_rounded,
+            isJoined: true,
+          ),
+        ];
 
   List<CbuGroup> _filteredGroups = [];
 
@@ -133,6 +138,12 @@ class _GroupsScreenState extends State<GroupsScreen> {
 
   Future<void> _loadCohorts() async {
     try {
+      if (ZitfaceBackend.isConfigured) {
+        final context = await ZitfaceBackend.loadMyAcademicContext();
+        _mySchool = context?['school'] as String? ?? '';
+        _myProgram = context?['program'] as String? ?? '';
+        _myAcademicYear = context?['academic_year'] as int?;
+      }
       final cohorts = ZitfaceBackend.isConfigured
           ? (await ZitfaceBackend.loadAcademicCohorts())
                 .map(_cohortFromRemote)
@@ -315,7 +326,12 @@ class _GroupsScreenState extends State<GroupsScreen> {
   Future<void> _createAcademicCohort() async {
     final details = await showDialog<_CohortDetails>(
       context: context,
-      builder: (context) => const _CreateCohortDialog(),
+      builder: (context) => _CreateCohortDialog(
+        initialSchool: _mySchool,
+        initialProgram: _myProgram,
+        initialYear: _myAcademicYear,
+        identityLocked: ZitfaceBackend.isConfigured,
+      ),
     );
     if (details == null || !mounted) return;
 
@@ -953,7 +969,17 @@ class _CohortDetails {
 }
 
 class _CreateCohortDialog extends StatefulWidget {
-  const _CreateCohortDialog();
+  const _CreateCohortDialog({
+    this.initialSchool = '',
+    this.initialProgram = '',
+    this.initialYear,
+    this.identityLocked = false,
+  });
+
+  final String initialSchool;
+  final String initialProgram;
+  final int? initialYear;
+  final bool identityLocked;
 
   @override
   State<_CreateCohortDialog> createState() => _CreateCohortDialogState();
@@ -961,10 +987,18 @@ class _CreateCohortDialog extends StatefulWidget {
 
 class _CreateCohortDialogState extends State<_CreateCohortDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _schoolController = TextEditingController();
-  final _programController = TextEditingController();
+  late final TextEditingController _schoolController;
+  late final TextEditingController _programController;
   final _classRepController = TextEditingController();
   int _year = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _schoolController = TextEditingController(text: widget.initialSchool);
+    _programController = TextEditingController(text: widget.initialProgram);
+    _year = widget.initialYear ?? 1;
+  }
 
   @override
   void dispose() {
@@ -995,9 +1029,17 @@ class _CreateCohortDialogState extends State<_CreateCohortDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildField(_schoolController, 'School'),
+              _buildField(
+                _schoolController,
+                'School',
+                readOnly: widget.identityLocked,
+              ),
               const SizedBox(height: 12),
-              _buildField(_programController, 'Program'),
+              _buildField(
+                _programController,
+                'Program',
+                readOnly: widget.identityLocked,
+              ),
               const SizedBox(height: 12),
               DropdownButtonFormField<int>(
                 initialValue: _year,
@@ -1013,9 +1055,11 @@ class _CreateCohortDialogState extends State<_CreateCohortDialog> {
                     child: Text('Year ${index + 1}'),
                   ),
                 ),
-                onChanged: (year) {
-                  if (year != null) setState(() => _year = year);
-                },
+                onChanged: widget.identityLocked
+                    ? null
+                    : (year) {
+                        if (year != null) setState(() => _year = year);
+                      },
               ),
               const SizedBox(height: 12),
               _buildField(_classRepController, 'Class representative name'),
@@ -1055,9 +1099,14 @@ class _CreateCohortDialogState extends State<_CreateCohortDialog> {
     );
   }
 
-  Widget _buildField(TextEditingController controller, String label) {
+  Widget _buildField(
+    TextEditingController controller,
+    String label, {
+    bool readOnly = false,
+  }) {
     return TextFormField(
       controller: controller,
+      readOnly: readOnly,
       style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       decoration: _fieldDecoration(label),
       validator: _requiredField,

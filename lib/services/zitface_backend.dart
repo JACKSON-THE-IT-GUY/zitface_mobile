@@ -60,7 +60,17 @@ class ZitfaceBackend {
       if (bucketIndex < 0 || bucketIndex == segments.length - 1) return '';
       return segments.skip(bucketIndex + 1).join('/');
     }
+
     return avatar;
+  }
+
+  static Future<Map<String, dynamic>?> loadMyAcademicContext() async {
+    final result = await client.rpc('get_my_academic_context');
+    if (result == null) return null;
+    if (result is! Map) {
+      throw StateError('Your academic context is invalid.');
+    }
+    return Map<String, dynamic>.from(result);
   }
 
   static Future<String> avatarUrlFor(Map<String, dynamic> profile) async {
@@ -1017,8 +1027,7 @@ class ZitfaceBackend {
         final actor = actorsById[notification['actor_id']];
         return {
           ...notification,
-          'actor_name':
-              actor?['display_name'] as String? ?? 'ZITFACE member',
+          'actor_name': actor?['display_name'] as String? ?? 'ZITFACE member',
           'actor_avatar_url': actor == null ? '' : await avatarUrlFor(actor),
         };
       }),
@@ -1046,9 +1055,10 @@ class ZitfaceBackend {
     String? entityId,
     String? notificationType,
   }) async {
-    var query = client.from('notifications').update({
-      'read_at': DateTime.now().toUtc().toIso8601String(),
-    }).isFilter('read_at', null);
+    var query = client
+        .from('notifications')
+        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .isFilter('read_at', null);
     if (entityId != null) query = query.eq('entity_id', entityId);
     if (notificationType != null) {
       query = query.eq('notification_type', notificationType);

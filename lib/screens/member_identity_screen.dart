@@ -4,6 +4,32 @@ import '../services/zitface_backend.dart';
 import '../widget/auth_widgets.dart';
 import 'main_shell_screen.dart';
 
+class AcademicContext {
+  const AcademicContext({
+    required this.status,
+    required this.memberType,
+    required this.school,
+    required this.program,
+    required this.academicYear,
+  });
+
+  factory AcademicContext.fromJson(Map<String, dynamic>? json) {
+    return AcademicContext(
+      status: json?['status'] as String?,
+      memberType: json?['member_type'] as String?,
+      school: json?['school'] as String? ?? '',
+      program: json?['program'] as String? ?? '',
+      academicYear: json?['academic_year'] as int?,
+    );
+  }
+
+  final String? status;
+  final String? memberType;
+  final String school;
+  final String program;
+  final int? academicYear;
+}
+
 class MemberIdentityGate extends StatefulWidget {
   const MemberIdentityGate({super.key});
 
@@ -12,33 +38,31 @@ class MemberIdentityGate extends StatefulWidget {
 }
 
 class _MemberIdentityGateState extends State<MemberIdentityGate> {
-  late Future<String?> _membershipStatus;
+  late Future<AcademicContext> _academicContext;
 
   @override
   void initState() {
     super.initState();
-    _membershipStatus = _loadMembershipStatus();
+    _academicContext = _loadAcademicContext();
   }
 
-  Future<String?> _loadMembershipStatus() async {
-    final result = await ZitfaceBackend.client.rpc(
-      'get_my_membership_status',
-    );
-    return result as String?;
+  Future<AcademicContext> _loadAcademicContext() async {
+    final result = await ZitfaceBackend.client.rpc('get_my_academic_context');
+    return AcademicContext.fromJson(result as Map<String, dynamic>?);
   }
 
   void _retry() {
-    setState(() => _membershipStatus = _loadMembershipStatus());
+    setState(() => _academicContext = _loadAcademicContext());
   }
 
-  void _onApplicationSubmitted(String status) {
-    setState(() => _membershipStatus = Future<String?>.value(status));
+  void _onApplicationSubmitted(String _) {
+    setState(() => _academicContext = _loadAcademicContext());
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<String?>(
-      future: _membershipStatus,
+    return FutureBuilder<AcademicContext>(
+      future: _academicContext,
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return const Scaffold(
@@ -62,12 +86,20 @@ class _MemberIdentityGateState extends State<MemberIdentityGate> {
             ),
           );
         }
-        if (snapshot.data == 'approved') return const MainShellScreen();
-        if (snapshot.data == 'pending') {
+        final context = snapshot.data!;
+        final studentSetupComplete =
+            context.memberType != 'student' ||
+            (context.school.isNotEmpty &&
+                context.program.isNotEmpty &&
+                context.academicYear != null);
+        if (context.status == 'approved' && studentSetupComplete) {
+          return const MainShellScreen();
+        }
+        if (context.status == 'pending') {
           return MemberApplicationPendingScreen(onCheck: _retry);
         }
         return MemberApplicationScreen(
-          isRejected: snapshot.data == 'rejected',
+          isRejected: context.status == 'rejected',
           onSubmitted: _onApplicationSubmitted,
         );
       },
@@ -92,13 +124,17 @@ class MemberApplicationScreen extends StatefulWidget {
 
 class _MemberApplicationScreenState extends State<MemberApplicationScreen> {
   final _memberNumberController = TextEditingController();
-  String? _memberType;
+  final _schoolController = TextEditingController();
+  final _programController = TextEditingController();
+  String? _memberType = 'student';
   bool _isSubmitting = false;
   String? _errorMessage;
 
   @override
   void dispose() {
     _memberNumberController.dispose();
+    _schoolController.dispose();
+    _programController.dispose();
     super.dispose();
   }
 
@@ -110,6 +146,12 @@ class _MemberApplicationScreenState extends State<MemberApplicationScreen> {
     }
     if (memberNumber.isEmpty) {
       setState(() => _errorMessage = 'Enter your university ID number.');
+      return;
+    }
+    if (_memberType == 'student' &&
+        (_schoolController.text.trim().isEmpty ||
+            _programController.text.trim().isEmpty)) {
+      setState(() => _errorMessage = 'Enter your CBU school and program.');
       return;
     }
     if (_memberType == 'student' && !isValidCbuStudentSin(memberNumber)) {
@@ -125,13 +167,23 @@ class _MemberApplicationScreenState extends State<MemberApplicationScreen> {
       _errorMessage = null;
     });
     try {
-      final status = await ZitfaceBackend.client.rpc(
-        'submit_my_membership_application',
-        params: {
-          'p_member_type': _memberType!,
-          'p_member_number': memberNumber,
-        },
-      );
+      final result = _memberType == 'student'
+          ? await ZitfaceBackend.client.rpc(
+              'complete_my_student_onboarding',
+              params: {
+                'p_member_number': memberNumber,
+                'p_school': _schoolController.text.trim(),
+                'p_program': _programController.text.trim(),
+              },
+            )
+          : await ZitfaceBackend.client.rpc(
+              'submit_my_membership_application',
+              params: {
+                'p_member_type': _memberType!,
+                'p_member_number': memberNumber,
+              },
+            );
+      final status = result is Map ? result['status'] : result;
       if (mounted) widget.onSubmitted(status as String);
     } on Exception catch (error) {
       if (mounted) {
@@ -216,6 +268,32 @@ class _MemberApplicationScreenState extends State<MemberApplicationScreen> {
                               },
                       ),
                       const SizedBox(height: 14),
+                      if (_memberType == 'student') ...[
+                        AuthTextField(
+                          hint: 'CBU school (for example SICT)',
+                          controller: _schoolController,
+                        ),
+                        const SizedBox(height: 14),
+                        AuthTextField(
+                          hint: 'Program (for example Computer Science)',
+                          controller: _programController,
+                        ),
+                        const SizedBox(height: 14),
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _memberNumberController,
+                          builder: (context, value, _) {
+                            final year = cbuStudentAcademicYear(value.text);
+                            return Text(
+                              year == null
+                                  ? 'Your year of study will be calculated from the SIN intake year.'
+                                  : 'Student SIN detected: Year $year.',
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 4),
+                      ],
                       AuthTextField(
                         hint: _memberType == 'student'
                             ? 'Copperbelt University SIN number'

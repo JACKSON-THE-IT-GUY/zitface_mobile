@@ -59,6 +59,10 @@ profiles, membership review, social features, messaging, cohorts, and listings.
    [`supabase/migrations/20261209100000_realtime_notifications_and_presence.sql`](supabase/migrations/20261209100000_realtime_notifications_and_presence.sql)
    to create friend-request and message notifications, enable realtime delivery
    for requests and notifications, and support online presence in chats.
+   Then apply
+   [`supabase/migrations/20261210110000_student_onboarding_and_academic_context.sql`](supabase/migrations/20261210110000_student_onboarding_and_academic_context.sql)
+   to require post-login student setup, derive study year from the CBU SIN
+   intake year, and provide academic context to groups and study materials.
 3. Keep local Supabase values in an ignored `.env.local` file:
 
    ```dotenv

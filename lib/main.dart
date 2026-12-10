@@ -6,6 +6,7 @@ import 'services/supabase_bootstrap.dart';
 import 'services/zitface_backend.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell_screen.dart';
+import 'screens/member_identity_screen.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -87,7 +88,9 @@ class _AppEntryPoint extends StatelessWidget {
           );
         }
         final session = snapshot.data?.session ?? client.auth.currentSession;
-        return session == null ? const LoginScreen() : const MainShellScreen();
+        return session == null
+            ? const LoginScreen()
+            : const MemberIdentityGate();
       },
     );
   }
