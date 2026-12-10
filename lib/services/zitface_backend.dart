@@ -968,6 +968,94 @@ class ZitfaceBackend {
     });
   }
 
+  static Stream<List<Map<String, dynamic>>> watchReceivedFriendRequests() {
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) return const Stream.empty();
+    return client
+        .from('friend_requests')
+        .stream(primaryKey: ['id'])
+        .eq('recipient_id', userId)
+        .order('created_at', ascending: false);
+  }
+
+  static Future<List<Map<String, dynamic>>> loadNotifications() async {
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) {
+      throw StateError('Sign in before loading notifications.');
+    }
+    final notifications = List<Map<String, dynamic>>.from(
+      await client
+          .from('notifications')
+          .select(
+            'id, actor_id, notification_type, entity_type, entity_id, '
+            'read_at, created_at',
+          )
+          .eq('recipient_id', userId)
+          .order('created_at', ascending: false)
+          .limit(50),
+    );
+    if (notifications.isEmpty) return notifications;
+
+    final actorIds = notifications
+        .map((row) => row['actor_id'] as String?)
+        .whereType<String>()
+        .toSet()
+        .toList();
+    final actors = actorIds.isEmpty
+        ? <Map<String, dynamic>>[]
+        : List<Map<String, dynamic>>.from(
+            await client
+                .from('profiles')
+                .select('id, display_name, avatar_url, updated_at')
+                .inFilter('id', actorIds),
+          );
+    final actorsById = {
+      for (final actor in actors) actor['id'] as String: actor,
+    };
+    return Future.wait(
+      notifications.map((notification) async {
+        final actor = actorsById[notification['actor_id']];
+        return {
+          ...notification,
+          'actor_name':
+              actor?['display_name'] as String? ?? 'ZITFACE member',
+          'actor_avatar_url': actor == null ? '' : await avatarUrlFor(actor),
+        };
+      }),
+    );
+  }
+
+  static Stream<List<Map<String, dynamic>>> watchNotifications() {
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) return const Stream.empty();
+    return client
+        .from('notifications')
+        .stream(primaryKey: ['id'])
+        .eq('recipient_id', userId)
+        .order('created_at', ascending: false);
+  }
+
+  static Future<void> markNotificationRead(String notificationId) async {
+    await client
+        .from('notifications')
+        .update({'read_at': DateTime.now().toUtc().toIso8601String()})
+        .eq('id', notificationId);
+  }
+
+  static Future<void> markNotificationsRead({
+    String? entityId,
+    String? notificationType,
+  }) async {
+    var query = client.from('notifications').update({
+      'read_at': DateTime.now().toUtc().toIso8601String(),
+    }).isFilter('read_at', null);
+    if (entityId != null) query = query.eq('entity_id', entityId);
+    if (notificationType != null) {
+      query = query.eq('notification_type', notificationType);
+    }
+    await query;
+  }
+
   static Future<String> openDirectConversation(String peerId) async {
     final conversationId = await client.rpc(
       'open_direct_conversation',
@@ -1024,6 +1112,18 @@ class ZitfaceBackend {
         .inFilter('conversation_id', conversationIds)
         .order('created_at', ascending: false)
         .limit(200);
+    final unreadRows = await client
+        .from('notifications')
+        .select('entity_id')
+        .eq('notification_type', 'new_message')
+        .isFilter('read_at', null);
+    final unreadByConversation = <String, int>{};
+    for (final row in unreadRows) {
+      final conversationId = row['entity_id'] as String?;
+      if (conversationId == null) continue;
+      unreadByConversation[conversationId] =
+          (unreadByConversation[conversationId] ?? 0) + 1;
+    }
     final latestMessageByConversation = <String, Map<String, dynamic>>{};
     for (final message in messages) {
       latestMessageByConversation.putIfAbsent(
@@ -1059,7 +1159,7 @@ class ZitfaceBackend {
           'message': latest?['body'] as String? ?? 'No messages yet',
           'time':
               latest?['created_at'] as String? ?? conversation['created_at'],
-          'unread': 0,
+          'unread': unreadByConversation[conversationId] ?? 0,
           'isOnline': false,
           'avatarIcon': type == 'group' ? 'group' : 'person',
         };

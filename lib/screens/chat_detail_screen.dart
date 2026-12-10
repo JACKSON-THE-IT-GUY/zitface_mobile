@@ -4,6 +4,7 @@ import 'package:zitface_mobile/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import '../services/zitface_backend.dart';
 import '../services/demo_chats.dart';
+import '../services/presence_service.dart';
 import '../widget/profile_avatar.dart';
 
 class ChatDetailScreen extends StatefulWidget {
@@ -12,6 +13,7 @@ class ChatDetailScreen extends StatefulWidget {
   final bool isOnline;
   final String? conversationId;
   final String peerAvatarUrl;
+  final String? peerId;
 
   const ChatDetailScreen({
     super.key,
@@ -20,6 +22,7 @@ class ChatDetailScreen extends StatefulWidget {
     this.isOnline = true,
     this.conversationId,
     this.peerAvatarUrl = '',
+    this.peerId,
   });
 
   @override
@@ -32,10 +35,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   final List<Map<String, dynamic>> _messages = [];
   StreamSubscription<List<Map<String, dynamic>>>? _messagesSubscription;
+  late bool _isOnline = widget.isOnline;
 
   @override
   void initState() {
     super.initState();
+    PresenceService.instance.addListener(_presenceChanged);
     if (!ZitfaceBackend.isConfigured) {
       _messages.addAll(DemoChats.messagesFor(widget.peerName));
     }
@@ -74,10 +79,18 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   @override
   void dispose() {
+    PresenceService.instance.removeListener(_presenceChanged);
     _messagesSubscription?.cancel();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _presenceChanged() {
+    if (!mounted || widget.peerId == null) return;
+    final isOnline = PresenceService.instance.isOnline(widget.peerId);
+    if (isOnline == _isOnline) return;
+    setState(() => _isOnline = isOnline);
   }
 
   Future<void> _sendMessage() async {
@@ -172,7 +185,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   name: widget.peerName,
                   avatarUrl: widget.peerAvatarUrl,
                 ),
-                if (widget.isOnline)
+                if (_isOnline)
                   Positioned(
                     right: 0,
                     bottom: 0,
@@ -204,9 +217,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   ),
                 ),
                 Text(
-                  widget.isOnline ? 'Online' : widget.peerHandle,
+                  _isOnline ? 'Online' : widget.peerHandle,
                   style: TextStyle(
-                    color: widget.isOnline
+                    color: _isOnline
                         ? AppColors.success
                         : Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 11,

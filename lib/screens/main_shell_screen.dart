@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../widget/glass_scaffold.dart';
 import '../widget/profile_avatar.dart';
 import '../services/profile_identity.dart';
+import '../services/presence_service.dart';
+import '../services/zitface_backend.dart';
 import 'groups_screen.dart';
 import 'home_screen.dart';
 import 'market_screen.dart';
@@ -18,7 +22,8 @@ class MainShellScreen extends StatefulWidget {
   State<MainShellScreen> createState() => _MainShellScreenState();
 }
 
-class _MainShellScreenState extends State<MainShellScreen> {
+class _MainShellScreenState extends State<MainShellScreen>
+    with WidgetsBindingObserver {
   int _currentIndex = 0;
   // Home and Profile load on startup; other tabs build on first visit so
   // signing in doesn't trigger every screen's backend requests at once.
@@ -55,7 +60,28 @@ class _MainShellScreenState extends State<MainShellScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    if (ZitfaceBackend.isConfigured) {
+      unawaited(PresenceService.instance.start());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!ZitfaceBackend.isConfigured) return;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(PresenceService.instance.start());
+    } else if (state == AppLifecycleState.detached) {
+      unawaited(PresenceService.instance.stop());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(PresenceService.instance.stop());
     _postSignal.dispose();
     _chatSignal.dispose();
     _homeSignal.dispose();

@@ -41,6 +41,7 @@ Future<void> openDirectChat(
         isOnline: false,
         conversationId: conversationId,
         peerAvatarUrl: avatarUrl,
+        peerId: peerId,
       ),
     ),
   );

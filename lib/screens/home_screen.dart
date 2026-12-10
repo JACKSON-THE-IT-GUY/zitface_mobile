@@ -16,6 +16,7 @@ import '../services/profile_identity.dart';
 import 'menu_screen.dart';
 import 'create_post_screen.dart';
 import 'story_composer_sheet.dart';
+import 'notifications_sheet.dart';
 
 const _homeActionColor = AppColors.accent;
 
@@ -62,6 +63,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String? _sampleReaction;
   int _sampleCommentCount = 300;
   bool _isLoadingCloudFeed = ZitfaceBackend.isConfigured;
+  int _unreadNotifications = 0;
+  StreamSubscription<List<Map<String, dynamic>>>? _notificationSubscription;
   String? _cloudFeedError;
   final Map<String, int> _sampleReactionCounts = {
     'Love': 15360,
@@ -95,6 +98,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (ZitfaceBackend.isConfigured) {
       unawaited(_loadCloudFeed());
       unawaited(_loadCloudStories());
+      unawaited(_loadNotifications());
+      _notificationSubscription = ZitfaceBackend.watchNotifications().listen((
+        _,
+      ) {
+        if (mounted) unawaited(_loadNotifications());
+      });
     }
   }
 
@@ -108,6 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     widget.refreshSignal?.removeListener(_refresh);
+    unawaited(_notificationSubscription?.cancel());
     super.dispose();
   }
 
@@ -132,6 +142,38 @@ class _HomeScreenState extends State<HomeScreen> {
         _isLoadingCloudStories = false;
       });
     }
+
+  }
+
+  Future<void> _loadNotifications() async {
+    try {
+      final notifications = await ZitfaceBackend.loadNotifications();
+      if (!mounted) return;
+      setState(() {
+        _unreadNotifications = notifications
+            .where((notification) => notification['read_at'] == null)
+            .length;
+      });
+    } on Exception catch (error) {
+      debugPrint('Could not load notifications: $error');
+    }
+  }
+
+  Future<void> _openNotifications() async {
+    if (!ZitfaceBackend.isConfigured) {
+      showUnavailableFeature(context, 'Notifications');
+      return;
+    }
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      builder: (_) => NotificationsSheet(
+        onNavigate: (index) => widget.onNavigate?.call(index),
+      ),
+    );
+    if (mounted) await _loadNotifications();
   }
 
   Future<void> _loadCloudFeed() async {
@@ -664,6 +706,47 @@ class _HomeScreenState extends State<HomeScreen> {
                                   context,
                                   'Global search',
                                 ),
+                              ),
+                              const SizedBox(width: 10),
+                              Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  _CircleIconButton(
+                                    icon: Icons.notifications_none_rounded,
+                                    onTap: _openNotifications,
+                                  ),
+                                  if (_unreadNotifications > 0)
+                                    Positioned(
+                                      top: -2,
+                                      right: -2,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.danger,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                        constraints: const BoxConstraints(
+                                          minWidth: 18,
+                                        ),
+                                        child: Text(
+                                          _unreadNotifications > 99
+                                              ? '99+'
+                                              : '$_unreadNotifications',
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                               const SizedBox(width: 10),
                               Tooltip(

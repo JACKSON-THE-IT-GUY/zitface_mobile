@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import '../services/zitface_backend.dart';
+import '../services/presence_service.dart';
 import '../services/demo_chats.dart';
 import '../widget/profile_avatar.dart';
 import 'chat_detail_screen.dart';
@@ -21,6 +22,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
   final bool _cloudMode = ZitfaceBackend.isConfigured;
   bool _showUnreadOnly = false;
   bool _isLoadingCloudChats = ZitfaceBackend.isConfigured;
+  StreamSubscription<List<Map<String, dynamic>>>? _notificationSubscription;
 
   final List<Map<String, dynamic>> _activePeers = ZitfaceBackend.isConfigured
       ? []
@@ -83,6 +85,22 @@ class _ChatsScreenState extends State<ChatsScreen> {
           },
         ];
 
+  void _onPresenceChanged() {
+    if (!mounted) return;
+    setState(() {
+      for (final thread in _chatThreads) {
+        thread['isOnline'] = PresenceService.instance.isOnline(
+          thread['peer_id'] as String?,
+        );
+      }
+      for (final peer in _activePeers) {
+        peer['isOnline'] = PresenceService.instance.isOnline(
+          peer['id'] as String?,
+        );
+      }
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -92,6 +110,14 @@ class _ChatsScreenState extends State<ChatsScreen> {
       _loadDemoChats();
     }
     if (_cloudMode) unawaited(_loadCloudChats());
+    if (_cloudMode) {
+      PresenceService.instance.addListener(_onPresenceChanged);
+      _notificationSubscription = ZitfaceBackend.watchNotifications().listen((
+        _,
+      ) {
+        if (mounted) unawaited(_loadCloudChats());
+      });
+    }
   }
 
   void _refresh() {
@@ -131,6 +157,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
                     ? Icons.groups_outlined
                     : Icons.person_outline,
                 'time': _formatTime(thread['time'] as String?),
+                'isOnline': PresenceService.instance.isOnline(
+                  thread['peer_id'] as String?,
+                ),
               },
             ),
           );
@@ -143,7 +172,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
                 'name': profile['display_name'],
                 'school': profile['school'] ?? '',
                 'avatar_url': profile['avatar_display_url'] ?? '',
-                'isOnline': false,
+                'isOnline': PresenceService.instance.isOnline(
+                  profile['id'] as String?,
+                ),
               },
             ),
           );
@@ -174,7 +205,12 @@ class _ChatsScreenState extends State<ChatsScreen> {
   @override
   void dispose() {
     widget.refreshSignal?.removeListener(_refresh);
-    if (!_cloudMode) DemoChats.changes.removeListener(_loadDemoChats);
+    if (!_cloudMode) {
+      DemoChats.changes.removeListener(_loadDemoChats);
+    } else {
+      PresenceService.instance.removeListener(_onPresenceChanged);
+      unawaited(_notificationSubscription?.cancel());
+    }
     _searchController.dispose();
     super.dispose();
   }
@@ -206,6 +242,14 @@ class _ChatsScreenState extends State<ChatsScreen> {
       }
     }
     if (!mounted) return;
+    if (_cloudMode && conversationId != null) {
+      unawaited(
+        ZitfaceBackend.markNotificationsRead(
+          entityId: conversationId,
+          notificationType: 'new_message',
+        ),
+      );
+    }
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -215,6 +259,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
           isOnline: isOnline,
           conversationId: conversationId,
           peerAvatarUrl: avatarUrl,
+          peerId: peerId,
         ),
       ),
     );

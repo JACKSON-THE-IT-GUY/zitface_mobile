@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:zitface_mobile/theme/app_theme.dart';
 import 'package:zitface_mobile/services/zitface_backend.dart';
 import 'package:zitface_mobile/widget/glass_card.dart';
@@ -97,12 +99,20 @@ class _FriendsScreenState extends State<FriendsScreen> {
   List<Map<String, dynamic>> _receivedRequests = [];
   final Set<String> _respondingRequestIds = {};
   bool _isLoadingRequests = true;
+  StreamSubscription<List<Map<String, dynamic>>>? _requestSubscription;
 
   @override
   void initState() {
     super.initState();
     widget.refreshSignal?.addListener(_refresh);
     _loadRequests();
+    if (_cloudMode) {
+      _requestSubscription = ZitfaceBackend.watchReceivedFriendRequests().listen(
+        (_) {
+          if (mounted) unawaited(_loadRequests());
+        },
+      );
+    }
   }
 
   void _refresh() {
@@ -206,6 +216,10 @@ class _FriendsScreenState extends State<FriendsScreen> {
         requestId: requestId,
         accept: accept,
       );
+      await ZitfaceBackend.markNotificationsRead(
+        entityId: requestId,
+        notificationType: 'friend_request',
+      );
       if (!mounted) return;
       setState(() {
         _receivedRequests.removeWhere((item) => item['id'] == requestId);
@@ -234,6 +248,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   @override
   void dispose() {
     widget.refreshSignal?.removeListener(_refresh);
+    unawaited(_requestSubscription?.cancel());
     _searchController.dispose();
     super.dispose();
   }
