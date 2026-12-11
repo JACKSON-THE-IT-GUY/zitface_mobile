@@ -477,6 +477,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 itemBuilder: (context, index) {
                   final msg = _messages[index];
                   final isMe = msg['sender'] == 'me';
+                  final scheme = Theme.of(context).colorScheme;
+                  final messageForeground = isMe
+                      ? scheme.onPrimary
+                      : scheme.onSurface;
 
                   return Align(
                     alignment: isMe
@@ -493,7 +497,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: isMe
-                            ? Theme.of(context).colorScheme.onSurface
+                            ? scheme.primary
                             : Theme.of(
                                 context,
                               ).colorScheme.onSurface.withValues(alpha: 0.06),
@@ -546,8 +550,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.insert_drive_file_outlined),
-                                    const SizedBox(width: 8),
+                                  Icon(
+                                    Icons.insert_drive_file_outlined,
+                                    color: messageForeground,
+                                  ),
+                                  const SizedBox(width: 8),
                                     Flexible(
                                       child: Column(
                                         crossAxisAlignment:
@@ -557,12 +564,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                                             msg['attachment_name'] as String,
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: messageForeground,
+                                            ),
                                           ),
                                           Text(
                                             _formatAttachmentSize(
                                               msg['attachment_size'] as int?,
                                             ),
-                                            style: const TextStyle(
+                                            style: TextStyle(
+                                              color: messageForeground
+                                                  .withValues(alpha: 0.75),
                                               fontSize: 10,
                                             ),
                                           ),
@@ -579,9 +591,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                             Text(
                               msg['text'] as String,
                               style: TextStyle(
-                                color: isMe
-                                    ? AppColors.onAccent
-                                    : Theme.of(context).colorScheme.onSurface,
+                                color: messageForeground,
                                 fontSize: 14,
                                 height: 1.3,
                               ),
@@ -591,10 +601,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                             msg['time'],
                             style: TextStyle(
                               color: isMe
-                                  ? Colors.black45
-                                  : Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
+                                  ? scheme.onPrimary.withValues(alpha: 0.72)
+                                  : scheme.onSurfaceVariant,
                               fontSize: 10,
                             ),
                           ),
@@ -691,15 +699,50 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               child: EmojiPicker(
                 textEditingController: _messageController,
                 scrollController: _emojiScrollController,
-                config: const Config(
+                config: Config(
                   height: 280,
                   checkPlatformCompatibility: true,
-                  viewOrderConfig: ViewOrderConfig(),
-                  emojiViewConfig: EmojiViewConfig(),
-                  skinToneConfig: SkinToneConfig(rememberSkinTone: true),
-                  categoryViewConfig: CategoryViewConfig(),
-                  bottomActionBarConfig: BottomActionBarConfig(),
-                  searchViewConfig: SearchViewConfig(),
+                  viewOrderConfig: const ViewOrderConfig(),
+                  emojiViewConfig: EmojiViewConfig(
+                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    noRecents: Text(
+                      'No recent emojis',
+                      style: TextStyle(
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurfaceVariant,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                  skinToneConfig: const SkinToneConfig(
+                    rememberSkinTone: true,
+                  ),
+                  categoryViewConfig: CategoryViewConfig(
+                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    indicatorColor: Theme.of(context).colorScheme.primary,
+                    iconColor: Theme.of(context).colorScheme.onSurfaceVariant,
+                    iconColorSelected:
+                        Theme.of(context).colorScheme.primary,
+                    backspaceColor: Theme.of(context).colorScheme.primary,
+                  ),
+                  bottomActionBarConfig: BottomActionBarConfig(
+                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    buttonColor: Theme.of(context).colorScheme.primary,
+                    buttonIconColor:
+                        Theme.of(context).colorScheme.onPrimary,
+                  ),
+                  searchViewConfig: SearchViewConfig(
+                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    buttonIconColor:
+                        Theme.of(context).colorScheme.onSurfaceVariant,
+                    inputTextStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                    hintTextStyle: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
               ),
             ),

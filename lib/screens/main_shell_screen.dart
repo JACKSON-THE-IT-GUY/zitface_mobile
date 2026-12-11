@@ -173,7 +173,7 @@ class _MainShellScreenState extends State<MainShellScreen>
         child: Text(
           'ZITFACE',
           style: TextStyle(
-            color: AppColors.accent,
+            color: Theme.of(context).colorScheme.primary,
             fontSize: 22,
             fontWeight: FontWeight.w900,
             letterSpacing: 3,

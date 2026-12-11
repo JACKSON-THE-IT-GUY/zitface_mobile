@@ -340,7 +340,7 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                           ),
                           child: Icon(
                             Icons.close,
-                            color: Theme.of(context).colorScheme.onSurface,
+                            color: Colors.white,
                             size: 14,
                           ),
                         ),

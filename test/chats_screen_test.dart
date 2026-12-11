@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zitface_mobile/screens/chat_detail_screen.dart';
 import 'package:zitface_mobile/screens/chats_screen.dart';
+import 'package:zitface_mobile/theme/app_theme.dart';
 
 void main() {
   testWidgets('search and unread filter narrow the conversation list', (
@@ -70,5 +71,30 @@ void main() {
     await tester.tap(find.byTooltip('Choose emoji'));
     await tester.pumpAndSettle();
     expect(find.byType(Offstage), findsWidgets);
+  });
+
+  testWidgets('outgoing chat text remains readable in dark mode', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.darkTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.dark,
+        home: const ChatDetailScreen(
+          peerName: 'Phanciah',
+          peerHandle: 'SICT',
+        ),
+      ),
+    );
+
+    await tester.enterText(find.byType(TextField), 'Dark mode message');
+    await tester.tap(find.byTooltip('Send message'));
+    await tester.pump();
+
+    final messageText = tester.widget<Text>(
+      find.text('Dark mode message'),
+    );
+    expect(messageText.style?.color, AppTheme.darkTheme.colorScheme.onPrimary);
   });
 }
