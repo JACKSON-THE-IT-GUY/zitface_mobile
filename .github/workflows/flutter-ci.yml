@@ -18,11 +18,38 @@ jobs:
         with:
           flutter-version: 3.44.6
           channel: stable
+          cache: true
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/gradle-wrapper.properties', 'android/**/*.gradle.kts', 'pubspec.lock') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test --coverage
       - run: flutter build web --release
-      - run: flutter build apk --debug
+      - name: Build Android debug APK with dependency retry
+        shell: bash
+        run: |
+          set -o pipefail
+          for attempt in 1 2 3 4 5; do
+            echo "Android build attempt $attempt"
+            if flutter build apk --debug 2>&1 | tee "android-build-$attempt.log"; then
+              exit 0
+            fi
+            if [[ $attempt -lt 5 ]] &&
+               grep -Eq '429|Too Many Requests|Could not GET|thrown an error while downloading artifacts' \
+                 "android-build-$attempt.log"; then
+              delay=$((20 * attempt))
+              echo "Dependency registry rate-limited; retrying in ${delay}s"
+              sleep "$delay"
+              continue
+            fi
+            exit 1
+          done
 
   build-ios:
     runs-on: macos-latest
